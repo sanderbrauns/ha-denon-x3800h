@@ -1,12 +1,12 @@
 {
   "domain": "denon_x3800h",
   "name": "Denon AVR-X3800H",
-  "codeowners": [],
+  "codeowners": ["@sanderbrauns"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/custom-components/denon_x3800h",
+  "documentation": "https://github.com/sanderbrauns/ha-denon-x3800h",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/custom-components/denon_x3800h/issues",
+  "issue_tracker": "https://github.com/sanderbrauns/ha-denon-x3800h/issues",
   "requirements": [],
   "version": "1.0.0"
 }
