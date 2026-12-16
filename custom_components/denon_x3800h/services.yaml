@@ -1,0 +1,50 @@
+send_command:
+  name: Send raw command
+  description: Send a raw Denon AVR Control Protocol command (via Telnet with HTTP fallback).
+  fields:
+    device_id:
+      name: Receiver device
+      description: Optional Home Assistant device ID of the Denon AVR-X3800H. If omitted, sends to all configured receivers.
+      required: false
+      selector:
+        device:
+          integration: denon_x3800h
+    command:
+      name: Command
+      description: Denon protocol command string without trailing CR (for example, 'SPPR 1', 'PSDIRAC 2', 'MV45', or 'VSMONI1').
+      required: true
+      example: "SPPR 1"
+      selector:
+        text:
+
+select_quick_select:
+  name: Select Quick Select
+  description: Trigger Quick Select preset 1-4 on Main Zone, Zone 2, or Zone 3.
+  fields:
+    device_id:
+      name: Receiver device
+      description: Optional Home Assistant device ID of the Denon AVR-X3800H.
+      required: false
+      selector:
+        device:
+          integration: denon_x3800h
+    quick_select:
+      name: Quick Select slot
+      description: Quick Select button number (1 to 4).
+      required: true
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 4
+          mode: box
+    zone:
+      name: Zone
+      description: Target zone (1 = Main Zone, 2 = Zone 2, 3 = Zone 3).
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 3
+          mode: box

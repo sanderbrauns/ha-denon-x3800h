@@ -1,0 +1,265 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Denon AVR-X3800H",
+        "description": "Enter the IP address or hostname of your Denon AVR-X3800H. For reliable Telnet push updates in standby, set Network Control to Always On in the AVR menu.",
+        "data": {
+          "host": "Host / IP address",
+          "http_port": "HTTP API port",
+          "telnet_port": "Telnet port",
+          "use_telnet": "Enable real-time Telnet push updates (port 23)",
+          "use_https": "Use HTTPS for AppCommand API",
+          "zone2": "Enable Zone 2 entities",
+          "zone3": "Enable Zone 3 entities"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Denon AVR-X3800H",
+        "description": "Update connection settings for your Denon AVR-X3800H.",
+        "data": {
+          "host": "Host / IP address",
+          "http_port": "HTTP API port",
+          "telnet_port": "Telnet port",
+          "use_telnet": "Enable real-time Telnet push updates (port 23)",
+          "use_https": "Use HTTPS for AppCommand API",
+          "zone2": "Enable Zone 2 entities",
+          "zone3": "Enable Zone 3 entities"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to the Denon AVR-X3800H. Verify the IP address, port (8080), and that Network Control is set to Always On.",
+      "invalid_response": "Connected to host, but received an unexpected response from the AppCommand XML API.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This Denon AVR-X3800H is already configured.",
+      "unique_id_mismatch": "The receiver at this address does not match the previously configured device."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Denon AVR-X3800H Options",
+        "description": "Adjust real-time Telnet updates, HTTP reconciliation interval, and multi-zone entities.",
+        "data": {
+          "use_telnet": "Enable real-time Telnet push updates",
+          "scan_interval": "HTTP reconciliation poll interval (seconds)",
+          "zone2": "Enable Zone 2 entities",
+          "zone3": "Enable Zone 3 entities"
+        }
+      }
+    }
+  },
+  "entity": {
+    "media_player": {
+      "main_zone": {
+        "name": "Main Zone"
+      },
+      "zone_2": {
+        "name": "Zone 2"
+      },
+      "zone_3": {
+        "name": "Zone 3"
+      }
+    },
+    "select": {
+      "speaker_preset": {
+        "name": "Speaker Preset",
+        "state": {
+          "preset_1": "Preset 1",
+          "preset_2": "Preset 2"
+        }
+      },
+      "audyssey_multeq": {
+        "name": "Audyssey MultEQ XT32",
+        "state": {
+          "reference": "Reference",
+          "lr_bypass": "L/R Bypass",
+          "flat": "Flat",
+          "off": "Off"
+        }
+      },
+      "dirac_filter": {
+        "name": "Dirac Live Filter",
+        "state": {
+          "slot_1": "Slot 1",
+          "slot_2": "Slot 2",
+          "slot_3": "Slot 3",
+          "off": "Off"
+        }
+      },
+      "dynamic_volume": {
+        "name": "Audyssey Dynamic Volume",
+        "state": {
+          "off": "Off",
+          "light": "Light",
+          "medium": "Medium",
+          "heavy": "Heavy"
+        }
+      },
+      "ref_level_offset": {
+        "name": "Reference Level Offset",
+        "state": {
+          "0_db": "0 dB",
+          "5_db": "5 dB",
+          "10_db": "10 dB",
+          "15_db": "15 dB"
+        }
+      },
+      "dialogue_enhancer": {
+        "name": "Dialogue Enhancer",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        }
+      },
+      "audio_restorer": {
+        "name": "Audio Restorer",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        }
+      },
+      "hdmi_output": {
+        "name": "HDMI Monitor Output",
+        "state": {
+          "auto": "Auto (Dual)",
+          "monitor_1": "Monitor 1",
+          "monitor_2": "Monitor 2"
+        }
+      },
+      "eco_mode": {
+        "name": "Eco Mode",
+        "state": {
+          "on": "On",
+          "auto": "Auto",
+          "off": "Off"
+        }
+      },
+      "dimmer": {
+        "name": "Display Dimmer",
+        "state": {
+          "bright": "Bright",
+          "dim": "Dim",
+          "dark": "Dark",
+          "off": "Off"
+        }
+      }
+    },
+    "switch": {
+      "dynamic_eq": {
+        "name": "Audyssey Dynamic EQ"
+      },
+      "cinema_eq": {
+        "name": "Cinema EQ"
+      },
+      "dialog_level_adjust": {
+        "name": "Dialog Level Adjust"
+      },
+      "subwoofer_level_adjust": {
+        "name": "Subwoofer Level Adjust"
+      }
+    },
+    "number": {
+      "subwoofer_1_level": {
+        "name": "Subwoofer 1 Level"
+      },
+      "subwoofer_2_level": {
+        "name": "Subwoofer 2 Level"
+      },
+      "subwoofer_3_level": {
+        "name": "Subwoofer 3 Level"
+      },
+      "subwoofer_4_level": {
+        "name": "Subwoofer 4 Level"
+      },
+      "dialog_level": {
+        "name": "Dialog Level"
+      }
+    },
+    "button": {
+      "quick_select_1": {
+        "name": "Quick Select 1"
+      },
+      "quick_select_2": {
+        "name": "Quick Select 2"
+      },
+      "quick_select_3": {
+        "name": "Quick Select 3"
+      },
+      "quick_select_4": {
+        "name": "Quick Select 4"
+      },
+      "zone2_quick_select_1": {
+        "name": "Zone 2 Quick Select 1"
+      },
+      "zone2_quick_select_2": {
+        "name": "Zone 2 Quick Select 2"
+      },
+      "zone2_quick_select_3": {
+        "name": "Zone 2 Quick Select 3"
+      },
+      "zone2_quick_select_4": {
+        "name": "Zone 2 Quick Select 4"
+      },
+      "zone3_quick_select_1": {
+        "name": "Zone 3 Quick Select 1"
+      },
+      "zone3_quick_select_2": {
+        "name": "Zone 3 Quick Select 2"
+      },
+      "zone3_quick_select_3": {
+        "name": "Zone 3 Quick Select 3"
+      },
+      "zone3_quick_select_4": {
+        "name": "Zone 3 Quick Select 4"
+      },
+      "system_standby": {
+        "name": "System Standby"
+      },
+      "refresh_state": {
+        "name": "Refresh State"
+      }
+    },
+    "sensor": {
+      "audio_format": {
+        "name": "Audio Format"
+      },
+      "audio_sample_rate": {
+        "name": "Audio Sample Rate"
+      },
+      "audio_input_signal": {
+        "name": "Audio Input Channels"
+      },
+      "audio_input_mode": {
+        "name": "Audio Input Mode"
+      },
+      "video_input_resolution": {
+        "name": "Video Input Resolution"
+      },
+      "video_output_resolution": {
+        "name": "Video Output Resolution"
+      },
+      "video_hdr": {
+        "name": "Video HDR Format"
+      },
+      "video_color_space": {
+        "name": "Video Color Space"
+      },
+      "telnet_status": {
+        "name": "Telnet Connection",
+        "state": {
+          "connected": "Connected",
+          "disconnected": "Disconnected",
+          "disabled": "Disabled"
+        }
+      }
+    }
+  }
+}
