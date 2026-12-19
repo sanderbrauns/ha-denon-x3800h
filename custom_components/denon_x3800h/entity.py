@@ -46,5 +46,5 @@ class DenonX3800HEntity(CoordinatorEntity[DenonX3800HCoordinator]):
             model=meta.model_name,
             name=meta.friendly_name,
             sw_version=meta.firmware_version,
-            configuration_url=f"http://{self.coordinator.client.host}",
+            configuration_url=self.coordinator.client.base_url,
         )

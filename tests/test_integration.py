@@ -71,7 +71,9 @@ def test_all_platforms_and_translation_keys() -> None:
         session.post_routes[URL_APP_COMMAND] = (200, SAMPLE_APP_COMMAND_XML)
         session.post_routes[URL_APP_COMMAND_0300] = (200, SAMPLE_APP_0300_XML)
 
-        client = DenonX3800HClient("192.168.1.50", use_telnet=False, session=session)
+        client = DenonX3800HClient(
+            "192.168.1.50", http_port=8080, use_telnet=False, session=session
+        )
         coordinator = DenonX3800HCoordinator(
             hass,
             client,
@@ -124,10 +126,11 @@ def test_all_platforms_and_translation_keys() -> None:
             ): e
             for e in selects
         }
+        assert select_by_key["input_source"].current_option == "PS5"
+        assert "Apple TV" in select_by_key["input_source"].options
+        await select_by_key["input_source"].async_select_option("Apple TV")
+        assert any("SISAT%2FCBL" in path for _, path, _ in session.requests)
         assert select_by_key["input_source"].current_option == "Apple TV"
-        assert "PS5" in select_by_key["input_source"].options
-        await select_by_key["input_source"].async_select_option("PS5")
-        assert any("SIGAME" in path for _, path, _ in session.requests)
 
         assert select_by_key["zone_2_input_source"].current_option == "HEOS Music"
         assert "Main Zone Source" in select_by_key["zone_2_input_source"].options
@@ -176,10 +179,10 @@ def test_all_platforms_and_translation_keys() -> None:
         for num in numbers:
             assert num.entity_description.translation_key in entity_strings["number"]
 
-        # Buttons (Quick Select 1-4 for Zones 1, 2, 3 + System Standby + Refresh)
+        # Buttons (Quick Select 1-4 for Zones 1, 2, 3 + System Standby + Reset Channels + Refresh)
         buttons: list[DenonX3800HButton] = []
         await setup_button(hass, entry, buttons.extend)
-        assert len(buttons) == 14
+        assert len(buttons) == 15
         btn_by_key = {e.entity_description.key: e for e in buttons}
         await btn_by_key["quick_select_1"].async_press()
         assert any("MSQUICK1" in path for _, path, _ in session.requests)

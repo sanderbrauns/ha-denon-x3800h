@@ -217,6 +217,7 @@ def test_http_fallback_when_telnet_disabled() -> None:
         session = MockHTTPSession()
         client = DenonX3800HClient(
             "192.168.1.50",
+            http_port=8080,
             use_telnet=False,
             session=session,
         )

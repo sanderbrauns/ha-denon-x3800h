@@ -1,4 +1,4 @@
-"""Select platform for Denon AVR-X3800H audio, room EQ, video, and device settings."""
+"""Select platform for Denon AVR/AVC-X3800H inputs, sound modes, audio/EQ, and video."""
 
 from __future__ import annotations
 
@@ -25,6 +25,9 @@ from .const import (
     SOUND_MODE_LABEL_TO_CODE,
     SOUND_MODES,
     SPEAKER_PRESET_REVERSE,
+    WEB_AUTO_STANDBY_MAIN_REVERSE,
+    WEB_BT_OUTPUT_REVERSE,
+    WEB_VIDEO_MODE_REVERSE,
 )
 from .coordinator import DenonX3800HCoordinator
 from .entity import DenonX3800HEntity
@@ -113,6 +116,15 @@ SELECT_DESCRIPTIONS: tuple[DenonX3800HSelectDescription, ...] = (
         select_fn=lambda c, opt: c.async_set_hdmi_output(opt),
     ),
     DenonX3800HSelectDescription(
+        key="video_mode",
+        translation_key="video_mode",
+        icon="mdi:television-play",
+        entity_category=EntityCategory.CONFIG,
+        options=list(WEB_VIDEO_MODE_REVERSE.keys()),
+        value_fn=lambda s: s.video_device.video_mode,
+        select_fn=lambda c, opt: c.async_set_video_mode(opt),
+    ),
+    DenonX3800HSelectDescription(
         key="eco_mode",
         translation_key="eco_mode",
         icon="mdi:leaf",
@@ -130,7 +142,31 @@ SELECT_DESCRIPTIONS: tuple[DenonX3800HSelectDescription, ...] = (
         value_fn=lambda s: s.video_device.dimmer,
         select_fn=lambda c, opt: c.async_set_dimmer(opt),
     ),
+    DenonX3800HSelectDescription(
+        key="bluetooth_transmitter_output",
+        translation_key="bluetooth_transmitter_output",
+        icon="mdi:bluetooth-audio",
+        entity_category=EntityCategory.CONFIG,
+        options=list(WEB_BT_OUTPUT_REVERSE.keys()),
+        value_fn=lambda s: s.audio_eq.bluetooth_transmitter_output,
+        select_fn=lambda c, opt: c.async_set_bt_transmitter_output(opt),
+    ),
+    DenonX3800HSelectDescription(
+        key="auto_standby_main",
+        translation_key="auto_standby_main",
+        icon="mdi:timer-off-outline",
+        entity_category=EntityCategory.CONFIG,
+        options=list(WEB_AUTO_STANDBY_MAIN_REVERSE.keys()),
+        value_fn=lambda s: s.video_device.auto_standby_main,
+        select_fn=lambda c, opt: c.async_set_auto_standby_main(opt),
+    ),
 )
+
+_ZONE_INPUT_TRANSLATION_KEYS = {
+    1: "input_source",
+    2: "zone_2_input_source",
+    3: "zone_3_input_source",
+}
 
 
 async def async_setup_entry(
@@ -152,13 +188,6 @@ async def async_setup_entry(
         DenonX3800HSelect(coordinator, description) for description in SELECT_DESCRIPTIONS
     )
     async_add_entities(entities)
-
-
-_ZONE_INPUT_TRANSLATION_KEYS = {
-    1: "input_source",
-    2: "zone_2_input_source",
-    3: "zone_3_input_source",
-}
 
 
 class DenonX3800HInputSourceSelect(DenonX3800HEntity, SelectEntity):
@@ -185,11 +214,13 @@ class DenonX3800HInputSourceSelect(DenonX3800HEntity, SelectEntity):
     @property
     def current_option(self) -> str | None:
         """Return the currently active input source label."""
-        zone = self.receiver_state.zones[self._zone]
-        return self.receiver_state.source_label(zone.source_code)
+        return self.receiver_state.zone_source_label(self._zone)
 
     async def async_select_option(self, option: str) -> None:
         """Switch the zone to the selected input source."""
+        if self.receiver_state.web_source_index_for_label(self._zone, option) is not None:
+            await self.coordinator.client.async_select_source(self._zone, option)
+            return
         code = self.receiver_state.source_code_for_label(option) or option
         await self.coordinator.client.async_select_source(self._zone, code)
 
@@ -206,12 +237,13 @@ class DenonX3800HSoundModeSelect(DenonX3800HEntity, SelectEntity):
 
     @property
     def options(self) -> list[str]:
-        """Return supported sound modes plus the currently active decoder mode if custom."""
-        modes = list(SOUND_MODES.values())
+        """Return live Web Control sound modes (or standard Denon modes)."""
+        web_modes = self.receiver_state.zones[1].web_sound_modes
+        modes = list(web_modes.values()) if web_modes else list(SOUND_MODES.values())
         current = self.current_option
         if current and current not in modes:
             modes.append(current)
-        return modes
+        return list(dict.fromkeys(modes))
 
     @property
     def current_option(self) -> str | None:
@@ -220,6 +252,9 @@ class DenonX3800HSoundModeSelect(DenonX3800HEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Select a sound mode on Main Zone."""
+        if self.receiver_state.zones[1].web_sound_modes:
+            await self.coordinator.client.async_select_sound_mode(option)
+            return
         code = SOUND_MODE_LABEL_TO_CODE.get(option, option)
         await self.coordinator.client.async_select_sound_mode(code)
 

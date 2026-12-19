@@ -1,4 +1,4 @@
-"""Button platform for Denon AVR-X3800H Quick Selects and utility actions."""
+"""Button platform for Denon AVR/AVC-X3800H Quick Selects and utility actions."""
 
 from __future__ import annotations
 
@@ -42,6 +42,13 @@ UTILITY_BUTTON_DESCRIPTIONS: tuple[DenonX3800HButtonDescription, ...] = (
         translation_key="system_standby",
         icon="mdi:power-standby",
         press_fn=lambda coord: coord.client.async_set_system_standby(),
+    ),
+    DenonX3800HButtonDescription(
+        key="reset_channel_levels",
+        translation_key="reset_channel_levels",
+        icon="mdi:restore",
+        entity_category=EntityCategory.CONFIG,
+        press_fn=lambda coord: coord.client.async_reset_channel_levels(),
     ),
     DenonX3800HButtonDescription(
         key="refresh_state",

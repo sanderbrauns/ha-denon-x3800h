@@ -105,7 +105,9 @@ def test_fetch_device_info_and_poll_http() -> None:
         session.post_routes[URL_APP_COMMAND] = (200, SAMPLE_APP_COMMAND_XML)
         session.post_routes[URL_APP_COMMAND_0300] = (200, SAMPLE_APP_0300_XML)
 
-        client = DenonX3800HClient("192.168.1.50", use_telnet=False, session=session)
+        client = DenonX3800HClient(
+            "192.168.1.50", http_port=8080, use_telnet=False, session=session
+        )
         meta = await client.async_fetch_device_info()
         assert meta.friendly_name == "Living Room X3800H"
         assert meta.model_name == "AVR-X3800H"
@@ -155,7 +157,9 @@ def test_http_poll_survives_app0300_failure() -> None:
         session.post_routes[URL_APP_COMMAND] = (200, SAMPLE_APP_COMMAND_XML)
         session.post_routes[URL_APP_COMMAND_0300] = (503, "Service Unavailable")
 
-        client = DenonX3800HClient("192.168.1.50", use_telnet=False, session=session)
+        client = DenonX3800HClient(
+            "192.168.1.50", http_port=8080, use_telnet=False, session=session
+        )
         state = await client.async_poll_http()
         assert state.zones[1].power is True
 
@@ -166,7 +170,9 @@ def test_http_errors() -> None:
     async def _run() -> None:
         session = MockHTTPSession()
         session.post_routes[URL_APP_COMMAND] = (500, "Internal Server Error")
-        client = DenonX3800HClient("192.168.1.50", use_telnet=False, session=session)
+        client = DenonX3800HClient(
+            "192.168.1.50", http_port=8080, use_telnet=False, session=session
+        )
         with pytest.raises(DenonConnectionError):
             await client.async_poll_http()
 
@@ -250,7 +256,9 @@ def test_real_x3800h_padded_rename_delete_and_direct_zone_source() -> None:
         session.post_routes[URL_APP_COMMAND] = (200, real_x3800h_xml)
         session.post_routes[URL_APP_COMMAND_0300] = (503, "")
 
-        client = DenonX3800HClient("192.168.1.50", use_telnet=False, session=session)
+        client = DenonX3800HClient(
+            "192.168.1.50", http_port=8080, use_telnet=False, session=session
+        )
         state = await client.async_poll_http()
 
         assert state.zones[1].power is True

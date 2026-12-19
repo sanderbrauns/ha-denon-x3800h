@@ -1,97 +1,60 @@
-# Denon AVR-X3800H for Home Assistant
+# Denon AVR/AVC-X3800H for Home Assistant
 
-A self-contained, zero-external-dependency Home Assistant custom integration built specifically for the **Denon AVR-X3800H**.
+A self-contained, zero-external-dependency Home Assistant custom integration built specifically for the **Denon AVR-X3800H / AVC-X3800H**.
 
-It combines a persistent **Telnet (TCP port 23)** listener for instant, local push state updates with **HTTP AppCommand (`port 8080`)** XML queries for custom renamed inputs, multi-zone reconciliation, and audio/video signal diagnostics.
+It combines Denon's modern **Web Control API (`port 11080`, `/ajax/*`)** with a persistent **Telnet (`port 23`)** listener for instant, local push state updates (plus automatic fallback from legacy port `8080` AppCommand to port `11080` Web Control).
 
 ---
 
 ## Features
 
 - **Zero third-party AVR library dependencies** — built directly on Python `asyncio` and Home Assistant's built-in `aiohttp` session.
-- **Hybrid Local Push + Poll** — instant updates via Telnet with automatic exponential backoff reconnects, command pacing (60 ms), and seamless HTTP direct-command fallback (`/goform/formiPhoneAppDirect.xml`) if Telnet is unavailable or disabled.
-- **Full Multi-Zone Media Players** — Main Zone, Zone 2, and Zone 3 (power, 0.5 dB precision volume, mute, custom-renamed input sources, hidden-source filtering, and Main Zone sound modes).
-- **X3800H Audio & Room EQ Controls**:
-  - **Speaker Preset** (`Preset 1` / `Preset 2` via `SPPR`)
-  - **Audyssey MultEQ XT32** (`Reference`, `L/R Bypass`, `Flat`, `Off`)
-  - **Dirac Live Filter Slots** (`Slot 1`, `Slot 2`, `Slot 3`, `Off` via `PSDIRAC`)
-  - **Audyssey Dynamic EQ**, **Dynamic Volume**, **Reference Level Offset**, and **Cinema EQ**
-  - **4× Independent Subwoofer Channel Trims** (`Subwoofer 1–4 Level`, `-12.0` to `+12.0 dB` in `0.5 dB` steps via `CVSW`–`CVSW4`) + **Subwoofer Level Adjust** toggle
-  - **Dialogue Enhancer**, **Dialog Level Adjust**, **Dialog Level Trim**, and **Audio Restorer**
-- **Video & Hardware Utility Controls**:
-  - **HDMI Monitor Output** (`Auto / Dual`, `Monitor 1`, `Monitor 2` via `VSMONI`)
-  - **Quick Select 1–4** buttons for Main Zone, Zone 2, and Zone 3
-  - **Eco Mode**, **Display Dimmer**, **System Standby**, and **Refresh State**
+- **Native Denon Web Control (`port 11080`) + Telnet Push (`port 23`)** — works on modern X3800H firmware where port `8080` `AppCommand.xml` returns empty `<rx/>`.
+- **Multi-Zone Controls**:
+  - **Main Zone**, **Zone 2**, and **Zone 3** `media_player` entities (power, 0.5 dB volume, mute, custom-renamed sources, live sound modes)
+  - Dedicated **Input Source** (`Main Zone`, `Zone 2`, `Zone 3`) and **Sound Mode** `select` dropdowns directly under **Controls**
+  - **Quick Select 1–4** buttons per zone, **System Standby**, and **Sleep Timers** (`0–120 min`) per zone
+- **X3800H Audio, Room EQ & Channel Controls**:
+  - **Speaker Preset** (`Preset 1` / `Preset 2`)
+  - **Audyssey MultEQ XT32** (`Reference`, `L/R Bypass`, `Flat`, `Off`), **Dynamic EQ**, **Dynamic Volume**, **Reference Level Offset**, **Audyssey LFC**, and **LFC Containment Amount** (`1–7`)
+  - **Dirac Live Filter Slots** (`Slot 1–3` / `Off`)
+  - **4× Independent Subwoofer Channel Trims** (`Subwoofer 1–4 Level`), **Subwoofer Global Level & Toggle**, **Center Channel Level**, **Dialog Level & Adjust**, and **Reset Channel Levels** button
+  - **Tone Control** (`On/Off`), **Bass** (`-6..+6 dB`), **Treble** (`-6..+6 dB`), **Balance** (`-12..+12`)
+  - **Tactile Transducer** (`On/Off` + Level `-12..+12 dB`)
+  - **Audio Delay** (`0–500 ms`) & **Auto Lip Sync**
+  - **Dialogue Enhancer**, **Audio Restorer**, **Cinema EQ**, **Loudness Management**, **Speaker Virtualizer**
+  - **All Zone Stereo**, **Bluetooth Transmitter Output & Level**, **Channel Level Monitoring**
+- **Video, HDMI & System Controls**:
+  - **HDMI Monitor Output** (`Auto / Dual`, `Monitor 1`, `Monitor 2`), **HDMI Video Mode** (`Auto`, `Game`, `Movie`, `Bypass`), **HDMI Upscaler**, **HDMI PassThrough**, **HDMI Control (CEC)**, **HDMI ARC**
+  - **Eco Mode**, **Display Dimmer**, **Auto Standby (Main Zone)**, **Setup Lock**
 - **Diagnostic Sensors**:
-  - Audio Format, Sample Rate, Input Channels, Input Mode
-  - Video Input Resolution, Output Resolution, HDR Format, Color Space
-  - Telnet Connection Status (`Connected` / `Disconnected` / `Disabled`)
-- **Custom Services**:
-  - `denon_x3800h.send_command` — send any raw Denon AVR Control Protocol command
-  - `denon_x3800h.select_quick_select` — trigger Quick Select 1–4 on any zone
+  - Audio Format, Sample Rate, Input Channels, Active Output Speakers, Input Mode, Active Dirac Filter Name, TV Lip Sync Delay
+  - Video Input/Output Resolution, Input/Output HDR, Color Space + Colorimetry, Pixel Depth, FRL Rate, HDMI Gaming Features (`ALLM`, `QMS`, `QFT`)
+  - Telnet Connection Status & HTTP API Mode
 
 ---
 
 ## Receiver Prerequisites
 
-On your Denon AVR-X3800H:
+On your Denon AVR/AVC-X3800H:
 
 1. Assign a static IP / DHCP reservation on your router.
 2. Open the AVR setup menu: **Network → Network Control → Always On**.
-   - Without **Always On**, the receiver closes Telnet and HTTP ports when entering standby.
-3. Note that Denon AVRs typically accept only **one simultaneous Telnet client** on TCP port 23. If another integration or control system is connected via Telnet, disable Telnet in the integration options (it will automatically use HTTP polling and HTTP direct commands).
+3. Default ports: **Web Control = `11080`**, **Telnet = `23`**. If an existing Home Assistant entry was configured with port `8080`, it automatically switches to `11080` if `8080` returns an empty response.
 
 ---
 
 ## Installation
 
-### Option 1: HACS (Custom Repository)
+### HACS (Custom Repository)
 
 1. Open **HACS → Integrations → ⋮ → Custom repositories**.
-2. Add your repository URL with category **Integration**.
-3. Search for **Denon AVR-X3800H** and click **Download**.
-4. Restart Home Assistant.
+2. Add `https://github.com/sanderbrauns/ha-denon-x3800h` with category **Integration**.
+3. Download **Denon AVR-X3800H** and restart Home Assistant.
 
-### Option 2: Manual Installation
+### Manual
 
-1. Copy `custom_components/denon_x3800h` into your Home Assistant `<config>/custom_components/` directory.
-2. Restart Home Assistant.
-
----
-
-## Configuration
-
-1. Go to **Settings → Devices & Services → + Add Integration**.
-2. Search for **Denon AVR-X3800H**.
-3. Enter your receiver's IP address (default HTTP port `8080`, Telnet port `23`).
-4. Toggle Telnet push updates and Zone 2 / Zone 3 entities as desired.
-
-You can adjust Telnet, Zone 2/3, and the HTTP reconciliation interval at any time via **Configure**, or change the IP/ports via **Reconfigure**.
-
----
-
-## Services
-
-### `denon_x3800h.send_command`
-
-Send any raw Denon protocol command (without trailing `\r`):
-
-```yaml
-action: denon_x3800h.send_command
-data:
-  command: "SPPR 2"
-```
-
-### `denon_x3800h.select_quick_select`
-
-Trigger a Quick Select preset on Main Zone (`1`), Zone 2 (`2`), or Zone 3 (`3`):
-
-```yaml
-action: denon_x3800h.select_quick_select
-data:
-  quick_select: 1
-  zone: 1
-```
+Copy `custom_components/denon_x3800h` into `<config>/custom_components/` and restart Home Assistant.
 
 ---
 

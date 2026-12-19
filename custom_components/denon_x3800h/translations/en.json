@@ -2,28 +2,28 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to Denon AVR-X3800H",
-        "description": "Enter the IP address or hostname of your Denon AVR-X3800H. For reliable Telnet push updates in standby, set Network Control to Always On in the AVR menu.",
+        "title": "Connect to Denon AVR/AVC-X3800H",
+        "description": "Enter the IP address or hostname of your Denon X3800H. Defaults to Denon Web Control (port 11080) + Telnet push updates (port 23). Set Network Control to Always On in the receiver menu.",
         "data": {
           "host": "Host / IP address",
-          "http_port": "HTTP API port",
+          "http_port": "Web Control / HTTP API port (11080 recommended)",
           "telnet_port": "Telnet port",
           "use_telnet": "Enable real-time Telnet push updates (port 23)",
-          "use_https": "Use HTTPS for AppCommand API",
+          "use_https": "Use HTTPS",
           "zone2": "Enable Zone 2 entities",
           "zone3": "Enable Zone 3 entities",
           "show_all_sources": "Show all input sources (including hidden/deleted)"
         }
       },
       "reconfigure": {
-        "title": "Reconfigure Denon AVR-X3800H",
-        "description": "Update connection settings for your Denon AVR-X3800H.",
+        "title": "Reconfigure Denon AVR/AVC-X3800H",
+        "description": "Update connection settings for your Denon X3800H.",
         "data": {
           "host": "Host / IP address",
-          "http_port": "HTTP API port",
+          "http_port": "Web Control / HTTP API port (11080 recommended)",
           "telnet_port": "Telnet port",
           "use_telnet": "Enable real-time Telnet push updates (port 23)",
-          "use_https": "Use HTTPS for AppCommand API",
+          "use_https": "Use HTTPS",
           "zone2": "Enable Zone 2 entities",
           "zone3": "Enable Zone 3 entities",
           "show_all_sources": "Show all input sources (including hidden/deleted)"
@@ -31,19 +31,19 @@
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect to the Denon AVR-X3800H. Verify the IP address, port (8080), and that Network Control is set to Always On.",
-      "invalid_response": "Connected to host, but received an unexpected response from the AppCommand XML API.",
+      "cannot_connect": "Unable to connect to the Denon X3800H. Verify the IP address, port (11080), and that Network Control is set to Always On.",
+      "invalid_response": "Connected to host, but received an unexpected XML response.",
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This Denon AVR-X3800H is already configured.",
+      "already_configured": "This Denon AVR/AVC-X3800H is already configured.",
       "unique_id_mismatch": "The receiver at this address does not match the previously configured device."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Denon AVR-X3800H Options",
+        "title": "Denon AVR/AVC-X3800H Options",
         "description": "Adjust real-time Telnet updates, HTTP reconciliation interval, and multi-zone entities.",
         "data": {
           "use_telnet": "Enable real-time Telnet push updates",
@@ -149,6 +149,15 @@
           "monitor_2": "Monitor 2"
         }
       },
+      "video_mode": {
+        "name": "HDMI Video Mode",
+        "state": {
+          "auto": "Auto",
+          "game": "Game",
+          "movie": "Movie",
+          "bypass": "Bypass"
+        }
+      },
       "eco_mode": {
         "name": "Eco Mode",
         "state": {
@@ -165,20 +174,75 @@
           "dark": "Dark",
           "off": "Off"
         }
+      },
+      "bluetooth_transmitter_output": {
+        "name": "Bluetooth Transmitter Output",
+        "state": {
+          "bluetooth_and_speakers": "Bluetooth + Speakers",
+          "bluetooth_only": "Bluetooth Only"
+        }
+      },
+      "auto_standby_main": {
+        "name": "Auto Standby (Main Zone)",
+        "state": {
+          "15_min": "15 minutes",
+          "30_min": "30 minutes",
+          "60_min": "60 minutes",
+          "off": "Off"
+        }
       }
     },
     "switch": {
       "dynamic_eq": {
         "name": "Audyssey Dynamic EQ"
       },
+      "audyssey_lfc": {
+        "name": "Audyssey LFC"
+      },
       "cinema_eq": {
         "name": "Cinema EQ"
+      },
+      "loudness_management": {
+        "name": "Loudness Management"
+      },
+      "speaker_virtualizer": {
+        "name": "Speaker Virtualizer"
+      },
+      "tone_control": {
+        "name": "Tone Control"
       },
       "dialog_level_adjust": {
         "name": "Dialog Level Adjust"
       },
       "subwoofer_level_adjust": {
         "name": "Subwoofer Level Adjust"
+      },
+      "tactile_transducer": {
+        "name": "Tactile Transducer"
+      },
+      "auto_lip_sync": {
+        "name": "Auto Lip Sync"
+      },
+      "all_zone_stereo": {
+        "name": "All Zone Stereo"
+      },
+      "hdmi_passthrough": {
+        "name": "HDMI PassThrough"
+      },
+      "hdmi_control": {
+        "name": "HDMI Control (CEC)"
+      },
+      "hdmi_arc": {
+        "name": "HDMI ARC"
+      },
+      "hdmi_upscaler": {
+        "name": "HDMI Upscaler"
+      },
+      "setup_lock": {
+        "name": "Setup Lock"
+      },
+      "channel_level_monitoring": {
+        "name": "Channel Level Monitoring"
       }
     },
     "number": {
@@ -194,8 +258,44 @@
       "subwoofer_4_level": {
         "name": "Subwoofer 4 Level"
       },
+      "subwoofer_global_level": {
+        "name": "Subwoofer Global Level"
+      },
+      "center_level": {
+        "name": "Center Channel Level"
+      },
       "dialog_level": {
         "name": "Dialog Level"
+      },
+      "bass": {
+        "name": "Bass"
+      },
+      "treble": {
+        "name": "Treble"
+      },
+      "balance": {
+        "name": "Balance"
+      },
+      "audio_delay": {
+        "name": "Audio Delay"
+      },
+      "tactile_transducer_level": {
+        "name": "Tactile Transducer Level"
+      },
+      "audyssey_lfc_containment": {
+        "name": "Audyssey LFC Containment"
+      },
+      "bluetooth_transmitter_level": {
+        "name": "Bluetooth Transmitter Level"
+      },
+      "sleep_timer": {
+        "name": "Main Zone Sleep Timer"
+      },
+      "zone_2_sleep_timer": {
+        "name": "Zone 2 Sleep Timer"
+      },
+      "zone_3_sleep_timer": {
+        "name": "Zone 3 Sleep Timer"
       }
     },
     "button": {
@@ -238,6 +338,9 @@
       "system_standby": {
         "name": "System Standby"
       },
+      "reset_channel_levels": {
+        "name": "Reset Channel Levels"
+      },
       "refresh_state": {
         "name": "Refresh State"
       }
@@ -252,8 +355,17 @@
       "audio_input_signal": {
         "name": "Audio Input Channels"
       },
+      "audio_active_speakers": {
+        "name": "Active Output Speakers"
+      },
       "audio_input_mode": {
         "name": "Audio Input Mode"
+      },
+      "dirac_active_name": {
+        "name": "Active Dirac Filter"
+      },
+      "tv_delay_ms": {
+        "name": "TV Lip Sync Delay"
       },
       "video_input_resolution": {
         "name": "Video Input Resolution"
@@ -262,10 +374,22 @@
         "name": "Video Output Resolution"
       },
       "video_hdr": {
-        "name": "Video HDR Format"
+        "name": "Video Input HDR"
+      },
+      "video_output_hdr": {
+        "name": "Video Output HDR"
       },
       "video_color_space": {
         "name": "Video Color Space"
+      },
+      "video_pixel_depth": {
+        "name": "Video Pixel Depth"
+      },
+      "video_frl_rate": {
+        "name": "Video FRL Rate"
+      },
+      "video_hdmi_gaming_features": {
+        "name": "HDMI Gaming Features"
       },
       "telnet_status": {
         "name": "Telnet Connection",
@@ -273,6 +397,13 @@
           "connected": "Connected",
           "disconnected": "Disconnected",
           "disabled": "Disabled"
+        }
+      },
+      "http_api_mode": {
+        "name": "HTTP API Mode",
+        "state": {
+          "web_control": "Web Control (11080)",
+          "app_command": "AppCommand (8080)"
         }
       }
     }

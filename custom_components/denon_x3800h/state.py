@@ -1,4 +1,4 @@
-"""State models and value conversion helpers for the Denon AVR-X3800H."""
+"""State models and value conversion helpers for the Denon AVR/AVC-X3800H."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ def decode_denon_volume(raw_value: str) -> float | None:
     if not cleaned or cleaned in ("--", "---", "OFF"):
         return None
     if not cleaned.isdigit():
-        # Handle float strings: relative dB ('-35.5', '0.0', '+5.0') vs absolute ('44.5')
         try:
             num_val = float(cleaned)
         except ValueError:
@@ -51,16 +50,7 @@ def encode_denon_volume(raw_volume: float, *, allow_half_step: bool = True) -> s
 
 
 def decode_denon_trim_db(raw_value: str) -> float | None:
-    """Decode a Denon channel/subwoofer trim string into dB (-12.0..+12.0).
-
-    Examples:
-        '50'  -> 0.0 dB
-        '505' -> +0.5 dB
-        '495' -> -0.5 dB
-        '38'  -> -12.0 dB
-        '62'  -> +12.0 dB
-        '00'  -> None (OFF)
-    """
+    """Decode a Denon Telnet channel/subwoofer trim string into dB (-12.0..+12.0)."""
     cleaned = raw_value.strip()
     if not cleaned or cleaned in ("00", "OFF", "--", "---"):
         return None
@@ -83,7 +73,7 @@ def decode_denon_trim_db(raw_value: str) -> float | None:
 
 
 def encode_denon_trim_db(db_value: float) -> str:
-    """Encode a dB trim (-12.0..+12.0) into a Denon parameter ('50' or '505')."""
+    """Encode a dB trim (-12.0..+12.0) into a Denon Telnet parameter ('50' or '505')."""
     clamped = max(TRIM_MIN_DB, min(TRIM_MAX_DB, db_value))
     rounded = round(clamped * 2) / 2
     raw = TRIM_ZERO_DB_RAW + rounded
@@ -98,12 +88,19 @@ class ZoneState:
     """State for a single Denon AVR zone (Main=1, Zone 2=2, Zone 3=3)."""
 
     zone: int
+    name: str | None = None
     power: bool | None = None
     volume_raw: float | None = None
     max_volume_raw: float = DEFAULT_MAX_VOLUME
     muted: bool | None = None
     source_code: str | None = None
+    source_index: str | None = None
     sound_mode: str | None = None
+    sleep_timer_min: int | None = None
+    # Web Control per-zone source list: index -> display name (e.g. "1" -> "Living Room TV")
+    web_sources: dict[str, str] = field(default_factory=dict)
+    # Web Control live sound modes for Main Zone: index -> label
+    web_sound_modes: dict[str, str] = field(default_factory=dict)
 
     @property
     def volume_level(self) -> float | None:
@@ -123,20 +120,41 @@ class ZoneState:
 
 @dataclass
 class AudioEqState:
-    """Audio processing, Audyssey/Dirac room EQ, and 4x subwoofer trim state."""
+    """Audio processing, Audyssey/Dirac room EQ, tone, tactile transducer, and 4x subs."""
 
     speaker_preset: str | None = None
     audyssey_multeq: str | None = None
     dirac_filter: str | None = None
+    dirac_slot_names: dict[str, str] = field(default_factory=dict)
+    dirac_active_name: str | None = None
     dynamic_eq: bool | None = None
     dynamic_volume: str | None = None
     ref_level_offset: str | None = None
+    audyssey_lfc: bool | None = None
+    audyssey_lfc_containment: int | None = None
     cinema_eq: bool | None = None
+    loudness_management: bool | None = None
+    speaker_virtualizer: bool | None = None
     dialogue_enhancer: str | None = None
     dialog_level_adjust: bool | None = None
     dialog_level_db: float | None = None
     audio_restorer: str | None = None
+    tone_control: bool | None = None
+    bass_db: float | None = None
+    treble_db: float | None = None
+    balance: int | None = None
+    audio_delay_ms: int | None = None
+    auto_lip_sync: bool | None = None
+    tv_delay_ms: int | None = None
+    tactile_transducer: bool | None = None
+    tactile_transducer_level_db: float | None = None
+    all_zone_stereo: bool | None = None
+    bluetooth_transmitter_output: str | None = None
+    bluetooth_transmitter_level_db: float | None = None
+    channel_level_monitoring: bool | None = None
+    center_level_db: float | None = None
     subwoofer_level_adjust: bool | None = None
+    subwoofer_global_level_db: float | None = None
     subwoofer_levels_db: dict[int, float | None] = field(
         default_factory=lambda: {1: None, 2: None, 3: None, 4: None}
     )
@@ -144,11 +162,18 @@ class AudioEqState:
 
 @dataclass
 class VideoDeviceState:
-    """Video output and hardware utility settings."""
+    """Video output, HDMI setup, and hardware utility settings."""
 
     hdmi_output: str | None = None
+    video_mode: str | None = None
+    hdmi_upscaler: bool | None = None
+    hdmi_passthrough: bool | None = None
+    hdmi_control: bool | None = None
+    hdmi_arc: bool | None = None
     eco_mode: str | None = None
     dimmer: str | None = None
+    auto_standby_main: str | None = None
+    setup_lock: bool | None = None
 
 
 @dataclass
@@ -158,11 +183,18 @@ class SignalInfoState:
     audio_format: str | None = None
     audio_sample_rate: str | None = None
     audio_input_signal: str | None = None
+    audio_active_speakers: str | None = None
     audio_input_mode: str | None = None
     video_input_resolution: str | None = None
     video_output_resolution: str | None = None
     video_hdr: str | None = None
+    video_output_hdr: str | None = None
     video_color_space: str | None = None
+    video_pixel_depth: str | None = None
+    video_frl_rate: str | None = None
+    video_allm: bool | None = None
+    video_qms: bool | None = None
+    video_qft: bool | None = None
 
 
 @dataclass
@@ -178,7 +210,7 @@ class DeviceMetadata:
 
 @dataclass
 class ReceiverState:
-    """Complete live state of the Denon AVR-X3800H."""
+    """Complete live state of the Denon AVR/AVC-X3800H."""
 
     system_power: bool | None = None
     zones: dict[int, ZoneState] = field(
@@ -197,14 +229,24 @@ class ReceiverState:
     show_all_sources: bool = False
     telnet_enabled: bool = True
     telnet_connected: bool = False
+    http_api_mode: str = "web_control"
     last_telnet_event: str | None = None
 
     def available_sources(self, *, zone: int | None = None) -> dict[str, str]:
-        """Return active input sources mapping code -> display label.
+        """Return active input sources mapping key -> display label.
 
-        When `show_all_sources` is True, hidden/deleted sources are included.
-        Any source currently active on the receiver is never filtered out.
+        When Web Control (`globals?type=7`) has populated a zone's authoritative
+        source list (including custom names like 'Living Room TV'), prefer it directly.
+        Otherwise fall back to Telnet / AppCommand `sources`.
         """
+        if zone in self.zones and self.zones[zone].web_sources:
+            result = dict(self.zones[zone].web_sources)
+            # Ensure current source label is present if known
+            cur_idx = self.zones[zone].source_index
+            if cur_idx and cur_idx not in result and self.zones[zone].source_code:
+                result[cur_idx] = self.source_label(self.zones[zone].source_code) or cur_idx
+            return result
+
         active_codes = {
             z.source_code
             for z_id, z in self.zones.items()
@@ -221,6 +263,13 @@ class ReceiverState:
             result["SOURCE"] = "Main Zone Source"
         return result
 
+    def zone_source_label(self, zone_num: int) -> str | None:
+        """Return the current input source display label for a specific zone."""
+        zone = self.zones[zone_num]
+        if zone.web_sources and zone.source_index and zone.source_index in zone.web_sources:
+            return zone.web_sources[zone.source_index]
+        return self.source_label(zone.source_code)
+
     def source_label(self, source_code: str | None) -> str | None:
         """Return display label for a protocol source code."""
         if not source_code:
@@ -228,6 +277,19 @@ class ReceiverState:
         if source_code == "SOURCE":
             return self.sources.get("SOURCE", "Main Zone Source")
         return self.sources.get(source_code, source_code)
+
+    def web_source_index_for_label(self, zone_num: int, label: str) -> str | None:
+        """Resolve a display label to a Web Control source index for the given zone."""
+        web_sources = self.zones[zone_num].web_sources
+        if not web_sources:
+            return None
+        if label in web_sources:
+            return label
+        target = label.strip().lower()
+        for idx, name in web_sources.items():
+            if name.strip().lower() == target:
+                return idx
+        return None
 
     def source_code_for_label(self, label: str) -> str | None:
         """Resolve a user-facing source label (or raw code) to a protocol source code."""
