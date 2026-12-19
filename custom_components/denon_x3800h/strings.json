@@ -68,6 +68,18 @@
       }
     },
     "select": {
+      "input_source": {
+        "name": "Input Source"
+      },
+      "zone_2_input_source": {
+        "name": "Zone 2 Input Source"
+      },
+      "zone_3_input_source": {
+        "name": "Zone 3 Input Source"
+      },
+      "sound_mode": {
+        "name": "Sound Mode"
+      },
       "speaker_preset": {
         "name": "Speaker Preset",
         "state": {

@@ -22,6 +22,8 @@ from .const import (
     HDMI_OUTPUT_REVERSE,
     REF_LEVEL_OFFSET_REVERSE,
     RESTORER_REVERSE,
+    SOUND_MODE_LABEL_TO_CODE,
+    SOUND_MODES,
     SPEAKER_PRESET_REVERSE,
 )
 from .coordinator import DenonX3800HCoordinator
@@ -138,9 +140,88 @@ async def async_setup_entry(
 ) -> None:
     """Set up Denon AVR-X3800H select entities."""
     coordinator = entry.runtime_data
-    async_add_entities(
+    entities: list[SelectEntity] = [
+        DenonX3800HInputSourceSelect(coordinator, zone=1),
+        DenonX3800HSoundModeSelect(coordinator),
+    ]
+    if coordinator.zone2_enabled:
+        entities.append(DenonX3800HInputSourceSelect(coordinator, zone=2))
+    if coordinator.zone3_enabled:
+        entities.append(DenonX3800HInputSourceSelect(coordinator, zone=3))
+    entities.extend(
         DenonX3800HSelect(coordinator, description) for description in SELECT_DESCRIPTIONS
     )
+    async_add_entities(entities)
+
+
+_ZONE_INPUT_TRANSLATION_KEYS = {
+    1: "input_source",
+    2: "zone_2_input_source",
+    3: "zone_3_input_source",
+}
+
+
+class DenonX3800HInputSourceSelect(DenonX3800HEntity, SelectEntity):
+    """Dedicated Input Source dropdown control for Main Zone, Zone 2, and Zone 3."""
+
+    _attr_icon = "mdi:import"
+
+    def __init__(self, coordinator: DenonX3800HCoordinator, zone: int) -> None:
+        """Initialize the input source select entity."""
+        key = _ZONE_INPUT_TRANSLATION_KEYS[zone]
+        super().__init__(coordinator, key)
+        self._zone = zone
+        self._attr_translation_key = key
+
+    @property
+    def options(self) -> list[str]:
+        """Return available input source display labels."""
+        labels = list(self.receiver_state.available_sources(zone=self._zone).values())
+        current = self.current_option
+        if current and current not in labels:
+            labels.append(current)
+        return list(dict.fromkeys(labels))
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the currently active input source label."""
+        zone = self.receiver_state.zones[self._zone]
+        return self.receiver_state.source_label(zone.source_code)
+
+    async def async_select_option(self, option: str) -> None:
+        """Switch the zone to the selected input source."""
+        code = self.receiver_state.source_code_for_label(option) or option
+        await self.coordinator.client.async_select_source(self._zone, code)
+
+
+class DenonX3800HSoundModeSelect(DenonX3800HEntity, SelectEntity):
+    """Dedicated Sound Mode dropdown control for Main Zone."""
+
+    _attr_icon = "mdi:surround-sound"
+    _attr_translation_key = "sound_mode"
+
+    def __init__(self, coordinator: DenonX3800HCoordinator) -> None:
+        """Initialize the sound mode select entity."""
+        super().__init__(coordinator, "sound_mode")
+
+    @property
+    def options(self) -> list[str]:
+        """Return supported sound modes plus the currently active decoder mode if custom."""
+        modes = list(SOUND_MODES.values())
+        current = self.current_option
+        if current and current not in modes:
+            modes.append(current)
+        return modes
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the currently active sound mode."""
+        return self.receiver_state.zones[1].sound_mode
+
+    async def async_select_option(self, option: str) -> None:
+        """Select a sound mode on Main Zone."""
+        code = SOUND_MODE_LABEL_TO_CODE.get(option, option)
+        await self.coordinator.client.async_select_sound_mode(code)
 
 
 class DenonX3800HSelect(DenonX3800HEntity, SelectEntity):

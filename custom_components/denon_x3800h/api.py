@@ -668,23 +668,22 @@ class DenonX3800HClient:
 
     async def async_poll_http(self) -> ReceiverState:
         """Poll HTTP AppCommand.xml & AppCommand0300.xml to reconcile full receiver state."""
-        app_cmd_payload = (
-            '<?xml version="1.0" encoding="utf-8"?>'
-            "<tx>"
-            '<cmd id="1">GetAllZonePowerStatus</cmd>'
-            '<cmd id="1">GetAllZoneSource</cmd>'
-            '<cmd id="1">GetAllZoneVolume</cmd>'
-            '<cmd id="1">GetAllZoneMuteStatus</cmd>'
-            '<cmd id="1">GetSurroundModeStatus</cmd>'
-            '<cmd id="1">GetRenameSource</cmd>'
-            '<cmd id="1">GetDeletedSource</cmd>'
-            '<cmd id="1">GetECOStatus</cmd>'
-            '<cmd id="1">GetDIMStatus</cmd>'
-            '<cmd id="1">GetFriendlyName</cmd>'
-            "</tx>"
-        )
+        sent_commands = [
+            "GetAllZonePowerStatus",
+            "GetAllZoneSource",
+            "GetAllZoneVolume",
+            "GetAllZoneMuteStatus",
+            "GetSurroundModeStatus",
+            "GetRenameSource",
+            "GetDeletedSource",
+            "GetECOStatus",
+            "GetDIMStatus",
+            "GetFriendlyName",
+        ]
+        cmd_xml = "".join(f'<cmd id="1">{name}</cmd>' for name in sent_commands)
+        app_cmd_payload = f'<?xml version="1.0" encoding="utf-8"?><tx>{cmd_xml}</tx>'
         root = await self._http_post_xml(URL_APP_COMMAND, app_cmd_payload)
-        self._parse_app_command_response(root)
+        self._parse_app_command_response(root, sent_commands=sent_commands)
 
         # Fetch rich audio & video signal diagnostics via AppCommand0300.xml
         # (non-fatal if receiver is in standby or command returns empty)
@@ -719,9 +718,16 @@ class DenonX3800HClient:
 
         return self.state
 
-    def _parse_app_command_response(self, root: ET.Element) -> None:
+    def _parse_app_command_response(
+        self, root: ET.Element, *, sent_commands: list[str] | None = None
+    ) -> None:
         """Parse an `<rx>` response from `/goform/AppCommand.xml`."""
-        for cmd in root.findall("./cmd"):
+        cmds = root.findall("./cmd")
+        use_positional = sent_commands is not None and len(cmds) == len(sent_commands)
+
+        for idx, cmd in enumerate(cmds):
+            cmd_name = sent_commands[idx] if use_positional and sent_commands else None
+
             # Friendly Name
             friendly = cmd.findtext("friendlyname")
             if friendly and friendly.strip():
@@ -748,6 +754,7 @@ class DenonX3800HClient:
                     continue
                 zone = self.state.zones[zone_idx]
 
+                # Explicit child tags
                 power_text = z_el.findtext("power")
                 if power_text is not None:
                     parsed_power = _parse_on_off(power_text)
@@ -757,14 +764,6 @@ class DenonX3800HClient:
                             self.state.system_power = True
 
                 source_text = z_el.findtext("source")
-                if source_text is None and len(z_el) == 0 and z_el.text:
-                    candidate = z_el.text.strip()
-                    if (
-                        candidate
-                        and candidate.upper() not in ("ON", "OFF", "STANDBY")
-                        and not candidate.isdigit()
-                    ):
-                        source_text = candidate
                 if source_text and source_text.strip():
                     code = _normalize_source_code(source_text)
                     zone.source_code = code
@@ -772,9 +771,15 @@ class DenonX3800HClient:
                         self.state.sources[code] = source_text.strip()
 
                 vol_el = z_el.find("volume")
+                if vol_el is None and (
+                    z_el.find("value") is not None or z_el.find("dispvalue") is not None
+                ):
+                    vol_el = z_el
                 if vol_el is not None:
                     disp = vol_el.findtext("dispvalue")
-                    val_text = vol_el.findtext("value") or (vol_el.text if disp is None else None)
+                    val_text = vol_el.findtext("value") or (
+                        vol_el.text if vol_el is not z_el and disp is None else None
+                    )
                     raw_vol = decode_denon_volume(val_text or "")
                     if raw_vol is not None:
                         zone.volume_raw = raw_vol
@@ -793,6 +798,40 @@ class DenonX3800HClient:
                     parsed_mute = _parse_on_off(mute_text)
                     if parsed_mute is not None:
                         zone.muted = parsed_mute
+
+                # Direct text inside <zoneN> (no child elements), e.g.:
+                #   GetAllZonePowerStatus -> <zone1>ON</zone1>
+                #   GetAllZoneMuteStatus  -> <zone1>off</zone1>
+                #   GetAllZoneSource      -> <zone1>SAT/CBL</zone1>
+                if len(z_el) == 0 and z_el.text and z_el.text.strip():
+                    direct = z_el.text.strip()
+                    if cmd_name == "GetAllZonePowerStatus":
+                        parsed_power = _parse_on_off(direct)
+                        if parsed_power is not None:
+                            zone.power = parsed_power
+                            if zone_idx == 1 and parsed_power:
+                                self.state.system_power = True
+                    elif cmd_name == "GetAllZoneMuteStatus":
+                        parsed_mute = _parse_on_off(direct)
+                        if parsed_mute is not None:
+                            zone.muted = parsed_mute
+                    elif cmd_name == "GetAllZoneSource":
+                        code = _normalize_source_code(direct)
+                        zone.source_code = code
+                        if code != "SOURCE" and code not in self.state.sources:
+                            self.state.sources[code] = direct
+                    elif cmd_name is None:
+                        parsed_flag = _parse_on_off(direct)
+                        if parsed_flag is not None:
+                            if zone.power is None:
+                                zone.power = parsed_flag
+                                if zone_idx == 1 and parsed_flag:
+                                    self.state.system_power = True
+                        elif not direct.isdigit():
+                            code = _normalize_source_code(direct)
+                            zone.source_code = code
+                            if code != "SOURCE" and code not in self.state.sources:
+                                self.state.sources[code] = direct
 
             # Surround / Sound Mode
             surround = cmd.findtext("surround")

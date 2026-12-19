@@ -17,17 +17,19 @@ from .const import (
 
 
 def decode_denon_volume(raw_value: str) -> float | None:
-    """Decode a Denon volume string (e.g. '45' -> 45.0, '455' -> 45.5)."""
+    """Decode a Denon volume string (e.g. '45' -> 45.0, '455' -> 45.5, '-35.5' -> 44.5)."""
     cleaned = raw_value.strip()
     if not cleaned or cleaned in ("--", "---", "OFF"):
         return None
     if not cleaned.isdigit():
-        # Handle dB-formatted HTTP values such as '-35.5' or '0.0'
+        # Handle float strings: relative dB ('-35.5', '0.0', '+5.0') vs absolute ('44.5')
         try:
-            db_val = float(cleaned)
+            num_val = float(cleaned)
         except ValueError:
             return None
-        return max(0.0, min(DEFAULT_MAX_VOLUME, round((db_val + VOLUME_ZERO_DB_RAW) * 2) / 2))
+        if num_val > 18.0 and not cleaned.startswith(("+", "-")):
+            return max(0.0, min(DEFAULT_MAX_VOLUME, round(num_val * 2) / 2))
+        return max(0.0, min(DEFAULT_MAX_VOLUME, round((num_val + VOLUME_ZERO_DB_RAW) * 2) / 2))
     if len(cleaned) == 3:
         return int(cleaned) / 10.0
     if len(cleaned) <= 2:

@@ -178,13 +178,27 @@ def test_http_errors() -> None:
 
 
 def test_real_x3800h_padded_rename_delete_and_direct_zone_source() -> None:
-    """Verify real Denon HEOS AVR AppCommand XML layout with space-padded <list> tags."""
+    """Verify real Denon HEOS AVR AppCommand XML layout with flat zone tags & padded <list> tags."""
     real_x3800h_xml = """<?xml version="1.0" encoding="utf-8"?>
     <rx>
+      <cmd id="1">
+        <zone1>ON</zone1>
+        <zone2>OFF</zone2>
+        <zone3>OFF</zone3>
+      </cmd>
       <cmd id="1">
         <zone1>TV AUDIO    </zone1>
         <zone2>MEDIA PLAYER</zone2>
       </cmd>
+      <cmd id="1">
+        <zone1><value>44.5</value><dispvalue>-35.5</dispvalue><limit>85</limit></zone1>
+        <zone2><dispvalue>-40.0</dispvalue></zone2>
+      </cmd>
+      <cmd id="1">
+        <zone1>off</zone1>
+        <zone2>on</zone2>
+      </cmd>
+      <cmd id="1"><surround>AUTO</surround></cmd>
       <cmd id="1">
         <functionrename>
           <list>
@@ -225,6 +239,9 @@ def test_real_x3800h_padded_rename_delete_and_direct_zone_source() -> None:
           </list>
         </functiondelete>
       </cmd>
+      <cmd id="1"><ecomode>AUTO</ecomode></cmd>
+      <cmd id="1"><dimmer>DIM</dimmer></cmd>
+      <cmd id="1"><friendlyname>Denon X3800H</friendlyname></cmd>
     </rx>
     """
 
@@ -235,6 +252,16 @@ def test_real_x3800h_padded_rename_delete_and_direct_zone_source() -> None:
 
         client = DenonX3800HClient("192.168.1.50", use_telnet=False, session=session)
         state = await client.async_poll_http()
+
+        assert state.zones[1].power is True
+        assert state.zones[2].power is False
+        assert state.zones[3].power is False
+        assert state.zones[1].volume_raw == 44.5
+        assert state.zones[1].max_volume_raw == 85.0
+        assert state.zones[2].volume_raw == 40.0
+        assert state.zones[1].muted is False
+        assert state.zones[2].muted is True
+        assert state.zones[1].sound_mode == "Auto"
 
         assert state.zones[1].source_code == "TV"
         assert state.source_label(state.zones[1].source_code) == "LG OLED"

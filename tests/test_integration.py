@@ -113,10 +113,31 @@ def test_all_platforms_and_translation_keys() -> None:
         for mp in mps:
             assert mp._attr_translation_key in entity_strings["media_player"]
 
-        # Selects
-        selects: list[DenonX3800HSelect] = []
+        # Selects (dedicated Input Source & Sound Mode controls + config selects)
+        selects: list[Any] = []
         await setup_select(hass, entry, selects.extend)
-        select_by_key = {e.entity_description.key: e for e in selects}
+        select_by_key = {
+            (
+                e.entity_description.key
+                if hasattr(e, "entity_description")
+                else e._attr_translation_key
+            ): e
+            for e in selects
+        }
+        assert select_by_key["input_source"].current_option == "Apple TV"
+        assert "PS5" in select_by_key["input_source"].options
+        await select_by_key["input_source"].async_select_option("PS5")
+        assert any("SIGAME" in path for _, path, _ in session.requests)
+
+        assert select_by_key["zone_2_input_source"].current_option == "HEOS Music"
+        assert "Main Zone Source" in select_by_key["zone_2_input_source"].options
+        await select_by_key["zone_2_input_source"].async_select_option("Main Zone Source")
+        assert any("Z2SOURCE" in path for _, path, _ in session.requests)
+
+        assert select_by_key["sound_mode"].current_option == "Dolby Digital"
+        await select_by_key["sound_mode"].async_select_option("Pure Direct")
+        assert any("MSPURE%20DIRECT" in path for _, path, _ in session.requests)
+
         assert select_by_key["speaker_preset"].current_option == "preset_1"
         assert select_by_key["dirac_filter"].current_option == "slot_2"
         assert select_by_key["audyssey_multeq"].current_option == "reference"
@@ -124,10 +145,13 @@ def test_all_platforms_and_translation_keys() -> None:
         await select_by_key["dirac_filter"].async_select_option("slot_3")
         assert any("PSDIRAC%203" in path for _, path, _ in session.requests)
         for sel in selects:
-            tkey = sel.entity_description.translation_key
-            assert tkey in entity_strings["select"]
-            for opt in sel.entity_description.options or []:
-                assert opt in entity_strings["select"][tkey]["state"]
+            if hasattr(sel, "entity_description"):
+                tkey = sel.entity_description.translation_key
+                assert tkey in entity_strings["select"]
+                for opt in sel.entity_description.options or []:
+                    assert opt in entity_strings["select"][tkey]["state"]
+            else:
+                assert sel._attr_translation_key in entity_strings["select"]
 
         # Switches
         switches: list[DenonX3800HSwitch] = []
