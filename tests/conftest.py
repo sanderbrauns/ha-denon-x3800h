@@ -117,11 +117,13 @@ def _install_ha_stubs_if_needed() -> None:
             *,
             entry_id: str = "entry_1",
             unique_id: str | None = "aabbccddeeff",
+            title: str = "Denon AVR-X3800H",
             data: dict[str, Any] | None = None,
             options: dict[str, Any] | None = None,
         ) -> None:
             self.entry_id = entry_id
             self.unique_id = unique_id
+            self.title = title
             self.data = data or {}
             self.options = options or {}
             self.runtime_data: Any = None

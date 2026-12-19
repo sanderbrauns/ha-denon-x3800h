@@ -1,8 +1,8 @@
-"""Base entity for the Denon AVR-X3800H integration."""
+"""Base entity for the Denon AVR/AVC-X3800H pure-Telnet integration."""
 
 from __future__ import annotations
 
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER
@@ -11,7 +11,7 @@ from .state import ReceiverState
 
 
 class DenonX3800HEntity(CoordinatorEntity[DenonX3800HCoordinator]):
-    """Shared base entity linking all platforms to the Denon AVR-X3800H device."""
+    """Shared base entity linking all platforms to the Denon AVR/AVC-X3800H device."""
 
     _attr_has_entity_name = True
 
@@ -27,24 +27,16 @@ class DenonX3800HEntity(CoordinatorEntity[DenonX3800HCoordinator]):
 
     @property
     def available(self) -> bool:
-        """Entity is available if HTTP polling succeeded or Telnet is connected."""
-        return super().available or self.coordinator.client.telnet_connected
+        """Entity is available while the Telnet stream is connected."""
+        return self.coordinator.client.telnet_connected
 
     @property
     def device_info(self) -> DeviceInfo:
-        """Return Home Assistant DeviceInfo for the AVR-X3800H."""
+        """Return Home Assistant DeviceInfo for the Denon X3800H."""
         meta = self.receiver_state.device
-        connections = (
-            {(CONNECTION_NETWORK_MAC, meta.mac_address)}
-            if meta.mac_address
-            else set()
-        )
         return DeviceInfo(
             identifiers={(DOMAIN, self.coordinator.device_unique_id)},
-            connections=connections,
             manufacturer=MANUFACTURER,
             model=meta.model_name,
             name=meta.friendly_name,
-            sw_version=meta.firmware_version,
-            configuration_url=self.coordinator.client.base_url,
         )

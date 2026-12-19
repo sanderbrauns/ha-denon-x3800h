@@ -1,8 +1,7 @@
-"""The Denon AVR-X3800H Home Assistant integration."""
+"""The Denon AVR/AVC-X3800H pure-Telnet Home Assistant integration."""
 
 from __future__ import annotations
 
-from datetime import timedelta
 import logging
 
 import voluptuous as vol
@@ -12,28 +11,18 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import DenonX3800HClient, DenonX3800HError
 from .const import (
     ATTR_COMMAND,
     ATTR_QUICK_SELECT,
     ATTR_ZONE,
-    CONF_HTTP_PORT,
-    CONF_SCAN_INTERVAL,
     CONF_SHOW_ALL_SOURCES,
     CONF_TELNET_PORT,
-    CONF_USE_HTTPS,
-    CONF_USE_TELNET,
     CONF_ZONE2,
     CONF_ZONE3,
-    DEFAULT_HTTP_PORT,
-    DEFAULT_POLL_INTERVAL_NO_TELNET,
-    DEFAULT_SCAN_INTERVAL,
     DEFAULT_SHOW_ALL_SOURCES,
     DEFAULT_TELNET_PORT,
-    DEFAULT_USE_HTTPS,
-    DEFAULT_USE_TELNET,
     DEFAULT_ZONE2,
     DEFAULT_ZONE3,
     DOMAIN,
@@ -137,45 +126,32 @@ def _async_register_services(hass: HomeAssistant) -> None:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DenonX3800HConfigEntry) -> bool:
-    """Set up Denon AVR-X3800H from a config entry."""
+    """Set up Denon AVR/AVC-X3800H from a config entry (pure Telnet)."""
     host: str = entry.data[CONF_HOST]
-    http_port: int = entry.data.get(CONF_HTTP_PORT, DEFAULT_HTTP_PORT)
     telnet_port: int = entry.data.get(CONF_TELNET_PORT, DEFAULT_TELNET_PORT)
-    use_https: bool = entry.data.get(CONF_USE_HTTPS, DEFAULT_USE_HTTPS)
 
-    use_telnet: bool = entry.options.get(CONF_USE_TELNET, DEFAULT_USE_TELNET)
     zone2_enabled: bool = entry.options.get(CONF_ZONE2, DEFAULT_ZONE2)
     zone3_enabled: bool = entry.options.get(CONF_ZONE3, DEFAULT_ZONE3)
     show_all_sources: bool = entry.options.get(CONF_SHOW_ALL_SOURCES, DEFAULT_SHOW_ALL_SOURCES)
-    default_interval = DEFAULT_SCAN_INTERVAL if use_telnet else DEFAULT_POLL_INTERVAL_NO_TELNET
-    scan_interval: int = entry.options.get(CONF_SCAN_INTERVAL, default_interval)
 
-    session = async_get_clientsession(hass, verify_ssl=False)
     client = DenonX3800HClient(
         host=host,
-        http_port=http_port,
         telnet_port=telnet_port,
-        use_telnet=use_telnet,
-        use_https=use_https,
         show_all_sources=show_all_sources,
-        session=session,
     )
+    if entry.title:
+        client.state.device.friendly_name = entry.title
 
-    # Fetch static device identity (friendly name, model, MAC, firmware)
-    await client.async_fetch_device_info()
-
-    unique_id = entry.unique_id or f"{host.lower()}_{http_port}"
+    unique_id = entry.unique_id or f"{host.lower()}_{telnet_port}"
     coordinator = DenonX3800HCoordinator(
         hass,
         client,
         entry_id=entry.entry_id,
         unique_id=unique_id,
-        update_interval=timedelta(seconds=scan_interval),
         zone2_enabled=zone2_enabled,
         zone3_enabled=zone3_enabled,
     )
 
-    await coordinator.async_config_entry_first_refresh()
     await coordinator.async_start()
 
     entry.runtime_data = coordinator

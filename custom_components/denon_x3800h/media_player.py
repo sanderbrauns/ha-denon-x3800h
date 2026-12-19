@@ -116,8 +116,7 @@ class DenonX3800HMediaPlayer(DenonX3800HEntity, MediaPlayerEntity):
         """Return supported sound mode labels (Main Zone only)."""
         if self._zone != 1:
             return None
-        web_modes = self.receiver_state.zones[1].web_sound_modes
-        modes = list(web_modes.values()) if web_modes else list(SOUND_MODES.values())
+        modes = list(SOUND_MODES.values())
         current = self.sound_mode
         if current and current not in modes:
             modes.append(current)
@@ -133,17 +132,13 @@ class DenonX3800HMediaPlayer(DenonX3800HEntity, MediaPlayerEntity):
             "volume_raw": zone.volume_raw,
             "max_volume_raw": zone.max_volume_raw,
             "source_code": zone.source_code,
-            "source_index": zone.source_index,
             "sleep_timer_min": zone.sleep_timer_min,
         }
         if self._zone == 1:
             sig = self.receiver_state.signal_info
             attrs["audio_format"] = sig.audio_format
             attrs["audio_sample_rate"] = sig.audio_sample_rate
-            attrs["audio_active_speakers"] = sig.audio_active_speakers
-            attrs["video_input_resolution"] = sig.video_input_resolution
-            attrs["video_output_resolution"] = sig.video_output_resolution
-            attrs["video_hdr"] = sig.video_hdr
+            attrs["audio_input_signal"] = sig.audio_input_signal
             attrs["speaker_preset"] = self.receiver_state.audio_eq.speaker_preset
         return attrs
 
@@ -172,19 +167,13 @@ class DenonX3800HMediaPlayer(DenonX3800HEntity, MediaPlayerEntity):
         await self.coordinator.client.async_set_zone_mute(self._zone, mute)
 
     async def async_select_source(self, source: str) -> None:
-        """Select input source by Web Control label/index or Telnet code."""
-        if self.receiver_state.web_source_index_for_label(self._zone, source) is not None:
-            await self.coordinator.client.async_select_source(self._zone, source)
-            return
+        """Select input source by display name or Telnet code."""
         code = self.receiver_state.source_code_for_label(source) or source
         await self.coordinator.client.async_select_source(self._zone, code)
 
     async def async_select_sound_mode(self, sound_mode: str) -> None:
         """Select surround / sound mode (Main Zone only)."""
         if self._zone != 1:
-            return
-        if self.receiver_state.zones[1].web_sound_modes:
-            await self.coordinator.client.async_select_sound_mode(sound_mode)
             return
         code = SOUND_MODE_LABEL_TO_CODE.get(sound_mode, sound_mode)
         await self.coordinator.client.async_select_sound_mode(code)

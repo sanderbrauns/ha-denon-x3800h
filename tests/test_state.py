@@ -1,4 +1,4 @@
-"""Unit tests for Denon AVR-X3800H state models and value encoding/decoding."""
+"""Unit tests for Denon AVR/AVC-X3800H pure-Telnet state models and encoders/decoders."""
 
 from __future__ import annotations
 
@@ -7,8 +7,10 @@ import pytest
 from custom_components.denon_x3800h.state import (
     ReceiverState,
     ZoneState,
+    decode_denon_tone_db,
     decode_denon_trim_db,
     decode_denon_volume,
+    encode_denon_tone_db,
     encode_denon_trim_db,
     encode_denon_volume,
 )
@@ -22,9 +24,6 @@ from custom_components.denon_x3800h.state import (
         ("455", 45.5),
         ("80", 80.0),
         ("98", 98.0),
-        ("44.5", 44.5),
-        ("-35.5", 44.5),
-        ("0.0", 80.0),
         ("--", None),
         ("OFF", None),
         ("", None),
@@ -62,7 +61,6 @@ def test_encode_denon_volume(val: float, half: bool, expected: str) -> None:
         ("385", -11.5),
         ("00", None),
         ("OFF", None),
-        ("-3.5", -3.5),
     ],
 )
 def test_decode_denon_trim_db(raw: str, expected: float | None) -> None:
@@ -85,6 +83,35 @@ def test_encode_denon_trim_db(db: float, expected: str) -> None:
     assert encode_denon_trim_db(db) == expected
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("44", -6.0),
+        ("50", 0.0),
+        ("56", 6.0),
+        ("40", None),
+        ("60", None),
+        ("OFF", None),
+    ],
+)
+def test_decode_denon_tone_db(raw: str, expected: float | None) -> None:
+    assert decode_denon_tone_db(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("db", "expected"),
+    [
+        (-6.0, "44"),
+        (0.0, "50"),
+        (6.0, "56"),
+        (-10.0, "44"),
+        (10.0, "56"),
+    ],
+)
+def test_encode_denon_tone_db(db: float, expected: str) -> None:
+    assert encode_denon_tone_db(db) == expected
+
+
 def test_zone_state_volume_properties() -> None:
     z = ZoneState(zone=1, volume_raw=40.0, max_volume_raw=80.0)
     assert z.volume_level == 0.5
@@ -92,25 +119,28 @@ def test_zone_state_volume_properties() -> None:
 
     z.volume_raw = 80.5
     assert z.volume_db == 0.5
-    assert z.volume_level == 1.0  # clamped when exceeding MVMAX
+    assert z.volume_level == 1.0
 
 
 def test_receiver_state_sources() -> None:
     state = ReceiverState()
-    state.sources["SAT/CBL"] = "Apple TV 4K"
+    state.sources["SAT/CBL"] = "Living Room TV"
     state.deleted_sources.add("DVD")
 
     available = state.available_sources()
     assert "DVD" not in available
-    assert available["SAT/CBL"] == "Apple TV 4K"
-    assert state.source_label("SAT/CBL") == "Apple TV 4K"
-    assert state.source_code_for_label("Apple TV 4K") == "SAT/CBL"
-    assert state.source_code_for_label("apple tv 4k") == "SAT/CBL"
+    assert available["SAT/CBL"] == "Living Room TV"
+    assert state.source_label("SAT/CBL") == "Living Room TV"
+    assert state.source_code_for_label("Living Room TV") == "SAT/CBL"
+    assert state.source_code_for_label("living room tv") == "SAT/CBL"
     assert state.source_code_for_label("BD") == "BD"
 
-    # Active source is never filtered out even if marked deleted
+    # Active source is never hidden even if marked deleted
     state.zones[1].source_code = "DVD"
     assert "DVD" in state.available_sources(zone=1)
     assert "DVD" not in state.available_sources(zone=2)
     assert "SOURCE" in state.available_sources(zone=2)
     assert state.source_code_for_label("Main Zone Source") == "SOURCE"
+
+    state.show_all_sources = True
+    assert "DVD" in state.available_sources(zone=2)

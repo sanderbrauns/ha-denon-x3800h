@@ -1,6 +1,6 @@
 send_command:
   name: Send raw command
-  description: Send a raw Denon AVR Control Protocol command (via Telnet with HTTP fallback).
+  description: Send a raw Denon AVR Control Protocol command over Telnet (TCP port 23).
   fields:
     device_id:
       name: Receiver device

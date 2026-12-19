@@ -2,14 +2,11 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to Denon AVR/AVC-X3800H",
-        "description": "Enter the IP address or hostname of your Denon X3800H. Defaults to Denon Web Control (port 11080) + Telnet push updates (port 23). Set Network Control to Always On in the receiver menu.",
+        "title": "Connect to Denon AVR/AVC-X3800H (Telnet)",
+        "description": "Enter the IP address or hostname of your Denon X3800H. Uses pure local Telnet (TCP port 23) for instant push updates with zero HTTP polling. Set Network Control to Always On in the receiver menu.",
         "data": {
           "host": "Host / IP address",
-          "http_port": "Web Control / HTTP API port (11080 recommended)",
           "telnet_port": "Telnet port",
-          "use_telnet": "Enable real-time Telnet push updates (port 23)",
-          "use_https": "Use HTTPS",
           "zone2": "Enable Zone 2 entities",
           "zone3": "Enable Zone 3 entities",
           "show_all_sources": "Show all input sources (including hidden/deleted)"
@@ -17,13 +14,10 @@
       },
       "reconfigure": {
         "title": "Reconfigure Denon AVR/AVC-X3800H",
-        "description": "Update connection settings for your Denon X3800H.",
+        "description": "Update the Telnet connection settings for your Denon X3800H.",
         "data": {
           "host": "Host / IP address",
-          "http_port": "Web Control / HTTP API port (11080 recommended)",
           "telnet_port": "Telnet port",
-          "use_telnet": "Enable real-time Telnet push updates (port 23)",
-          "use_https": "Use HTTPS",
           "zone2": "Enable Zone 2 entities",
           "zone3": "Enable Zone 3 entities",
           "show_all_sources": "Show all input sources (including hidden/deleted)"
@@ -31,23 +25,19 @@
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect to the Denon X3800H. Verify the IP address, port (11080), and that Network Control is set to Always On.",
-      "invalid_response": "Connected to host, but received an unexpected XML response.",
+      "cannot_connect": "Unable to connect via Telnet (TCP port 23). Verify the IP address, that Network Control is set to Always On, and that no other Telnet client is connected.",
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This Denon AVR/AVC-X3800H is already configured.",
-      "unique_id_mismatch": "The receiver at this address does not match the previously configured device."
+      "already_configured": "This Denon AVR/AVC-X3800H is already configured."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Denon AVR/AVC-X3800H Options",
-        "description": "Adjust real-time Telnet updates, HTTP reconciliation interval, and multi-zone entities.",
+        "description": "Configure multi-zone entities and input source filtering.",
         "data": {
-          "use_telnet": "Enable real-time Telnet push updates",
-          "scan_interval": "HTTP reconciliation poll interval (seconds)",
           "zone2": "Enable Zone 2 entities",
           "zone3": "Enable Zone 3 entities",
           "show_all_sources": "Show all input sources (including hidden/deleted)"
@@ -158,6 +148,21 @@
           "bypass": "Bypass"
         }
       },
+      "hdmi_audio_out": {
+        "name": "HDMI Audio Output",
+        "state": {
+          "avr": "AVR",
+          "tv": "TV"
+        }
+      },
+      "bt_transmitter_mode": {
+        "name": "Bluetooth Transmitter",
+        "state": {
+          "off": "Off",
+          "bluetooth_and_speakers": "Bluetooth + Speakers",
+          "bluetooth_only": "Bluetooth Only"
+        }
+      },
       "eco_mode": {
         "name": "Eco Mode",
         "state": {
@@ -175,15 +180,8 @@
           "off": "Off"
         }
       },
-      "bluetooth_transmitter_output": {
-        "name": "Bluetooth Transmitter Output",
-        "state": {
-          "bluetooth_and_speakers": "Bluetooth + Speakers",
-          "bluetooth_only": "Bluetooth Only"
-        }
-      },
-      "auto_standby_main": {
-        "name": "Auto Standby (Main Zone)",
+      "auto_standby": {
+        "name": "Auto Standby",
         "state": {
           "15_min": "15 minutes",
           "30_min": "30 minutes",
@@ -217,32 +215,8 @@
       "subwoofer_level_adjust": {
         "name": "Subwoofer Level Adjust"
       },
-      "tactile_transducer": {
-        "name": "Tactile Transducer"
-      },
-      "auto_lip_sync": {
-        "name": "Auto Lip Sync"
-      },
       "all_zone_stereo": {
         "name": "All Zone Stereo"
-      },
-      "hdmi_passthrough": {
-        "name": "HDMI PassThrough"
-      },
-      "hdmi_control": {
-        "name": "HDMI Control (CEC)"
-      },
-      "hdmi_arc": {
-        "name": "HDMI ARC"
-      },
-      "hdmi_upscaler": {
-        "name": "HDMI Upscaler"
-      },
-      "setup_lock": {
-        "name": "Setup Lock"
-      },
-      "channel_level_monitoring": {
-        "name": "Channel Level Monitoring"
       }
     },
     "number": {
@@ -258,9 +232,6 @@
       "subwoofer_4_level": {
         "name": "Subwoofer 4 Level"
       },
-      "subwoofer_global_level": {
-        "name": "Subwoofer Global Level"
-      },
       "center_level": {
         "name": "Center Channel Level"
       },
@@ -273,20 +244,11 @@
       "treble": {
         "name": "Treble"
       },
-      "balance": {
-        "name": "Balance"
-      },
       "audio_delay": {
         "name": "Audio Delay"
       },
-      "tactile_transducer_level": {
-        "name": "Tactile Transducer Level"
-      },
       "audyssey_lfc_containment": {
         "name": "Audyssey LFC Containment"
-      },
-      "bluetooth_transmitter_level": {
-        "name": "Bluetooth Transmitter Level"
       },
       "sleep_timer": {
         "name": "Main Zone Sleep Timer"
@@ -355,55 +317,11 @@
       "audio_input_signal": {
         "name": "Audio Input Channels"
       },
-      "audio_active_speakers": {
-        "name": "Active Output Speakers"
-      },
-      "audio_input_mode": {
-        "name": "Audio Input Mode"
-      },
-      "dirac_active_name": {
-        "name": "Active Dirac Filter"
-      },
-      "tv_delay_ms": {
-        "name": "TV Lip Sync Delay"
-      },
-      "video_input_resolution": {
-        "name": "Video Input Resolution"
-      },
-      "video_output_resolution": {
-        "name": "Video Output Resolution"
-      },
-      "video_hdr": {
-        "name": "Video Input HDR"
-      },
-      "video_output_hdr": {
-        "name": "Video Output HDR"
-      },
-      "video_color_space": {
-        "name": "Video Color Space"
-      },
-      "video_pixel_depth": {
-        "name": "Video Pixel Depth"
-      },
-      "video_frl_rate": {
-        "name": "Video FRL Rate"
-      },
-      "video_hdmi_gaming_features": {
-        "name": "HDMI Gaming Features"
-      },
       "telnet_status": {
         "name": "Telnet Connection",
         "state": {
           "connected": "Connected",
-          "disconnected": "Disconnected",
-          "disabled": "Disabled"
-        }
-      },
-      "http_api_mode": {
-        "name": "HTTP API Mode",
-        "state": {
-          "web_control": "Web Control (11080)",
-          "app_command": "AppCommand (8080)"
+          "disconnected": "Disconnected"
         }
       }
     }

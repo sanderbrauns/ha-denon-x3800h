@@ -1,4 +1,4 @@
-"""Switch platform for Denon AVR/AVC-X3800H audio, HDMI, and system toggles."""
+"""Switch platform for Denon AVR/AVC-X3800H pure-Telnet audio toggles."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from .state import ReceiverState
 
 @dataclass(frozen=True, kw_only=True)
 class DenonX3800HSwitchDescription(SwitchEntityDescription):
-    """Describes a Denon AVR-X3800H switch entity."""
+    """Describes a Denon AVR-X3800H Telnet switch entity."""
 
     value_fn: Callable[[ReceiverState], bool | None]
     set_fn: Callable[[DenonX3800HClient, bool], Awaitable[None]]
@@ -92,76 +92,12 @@ SWITCH_DESCRIPTIONS: tuple[DenonX3800HSwitchDescription, ...] = (
         set_fn=lambda c, on: c.async_set_subwoofer_level_adjust(on),
     ),
     DenonX3800HSwitchDescription(
-        key="tactile_transducer",
-        translation_key="tactile_transducer",
-        icon="mdi:vibrate",
-        entity_category=EntityCategory.CONFIG,
-        value_fn=lambda s: s.audio_eq.tactile_transducer,
-        set_fn=lambda c, on: c.async_set_tactile_transducer(on),
-    ),
-    DenonX3800HSwitchDescription(
-        key="auto_lip_sync",
-        translation_key="auto_lip_sync",
-        icon="mdi:sync",
-        entity_category=EntityCategory.CONFIG,
-        value_fn=lambda s: s.audio_eq.auto_lip_sync,
-        set_fn=lambda c, on: c.async_set_auto_lip_sync(on),
-    ),
-    DenonX3800HSwitchDescription(
         key="all_zone_stereo",
         translation_key="all_zone_stereo",
         icon="mdi:speaker-group",
         entity_category=EntityCategory.CONFIG,
         value_fn=lambda s: s.audio_eq.all_zone_stereo,
         set_fn=lambda c, on: c.async_set_all_zone_stereo(on),
-    ),
-    DenonX3800HSwitchDescription(
-        key="hdmi_passthrough",
-        translation_key="hdmi_passthrough",
-        icon="mdi:hdmi-port",
-        entity_category=EntityCategory.CONFIG,
-        value_fn=lambda s: s.video_device.hdmi_passthrough,
-        set_fn=lambda c, on: c.async_set_hdmi_passthrough(on),
-    ),
-    DenonX3800HSwitchDescription(
-        key="hdmi_control",
-        translation_key="hdmi_control",
-        icon="mdi:remote",
-        entity_category=EntityCategory.CONFIG,
-        value_fn=lambda s: s.video_device.hdmi_control,
-        set_fn=lambda c, on: c.async_set_hdmi_control(on),
-    ),
-    DenonX3800HSwitchDescription(
-        key="hdmi_arc",
-        translation_key="hdmi_arc",
-        icon="mdi:audio-input-stereo-minijack",
-        entity_category=EntityCategory.CONFIG,
-        value_fn=lambda s: s.video_device.hdmi_arc,
-        set_fn=lambda c, on: c.async_set_hdmi_arc(on),
-    ),
-    DenonX3800HSwitchDescription(
-        key="hdmi_upscaler",
-        translation_key="hdmi_upscaler",
-        icon="mdi:high-definition-box",
-        entity_category=EntityCategory.CONFIG,
-        value_fn=lambda s: s.video_device.hdmi_upscaler,
-        set_fn=lambda c, on: c.async_set_hdmi_upscaler(on),
-    ),
-    DenonX3800HSwitchDescription(
-        key="setup_lock",
-        translation_key="setup_lock",
-        icon="mdi:lock-outline",
-        entity_category=EntityCategory.CONFIG,
-        value_fn=lambda s: s.video_device.setup_lock,
-        set_fn=lambda c, on: c.async_set_setup_lock(on),
-    ),
-    DenonX3800HSwitchDescription(
-        key="channel_level_monitoring",
-        translation_key="channel_level_monitoring",
-        icon="mdi:chart-bar",
-        entity_category=EntityCategory.CONFIG,
-        value_fn=lambda s: s.audio_eq.channel_level_monitoring,
-        set_fn=lambda c, on: c.async_set_channel_level_monitoring(on),
     ),
 )
 
@@ -179,7 +115,7 @@ async def async_setup_entry(
 
 
 class DenonX3800HSwitch(DenonX3800HEntity, SwitchEntity):
-    """Switch entity for Denon AVR-X3800H audio, video, and device toggles."""
+    """Switch entity for Denon AVR-X3800H Telnet audio parameters."""
 
     entity_description: DenonX3800HSwitchDescription
 

@@ -1,4 +1,4 @@
-"""Select platform for Denon AVR/AVC-X3800H inputs, sound modes, audio/EQ, and video."""
+"""Select platform for Denon AVR/AVC-X3800H (pure Telnet controls & settings)."""
 
 from __future__ import annotations
 
@@ -14,20 +14,21 @@ from . import DenonX3800HConfigEntry
 from .api import DenonX3800HClient
 from .const import (
     AUDYSSEY_MULTEQ_REVERSE,
+    AUTO_STANDBY_REVERSE,
+    BT_TRANSMITTER_REVERSE,
     DIALOGUE_ENHANCER_REVERSE,
     DIMMER_REVERSE,
     DIRAC_FILTER_REVERSE,
     DYNAMIC_VOLUME_REVERSE,
     ECO_MODE_REVERSE,
+    HDMI_AUDIO_OUT_REVERSE,
     HDMI_OUTPUT_REVERSE,
     REF_LEVEL_OFFSET_REVERSE,
     RESTORER_REVERSE,
     SOUND_MODE_LABEL_TO_CODE,
     SOUND_MODES,
     SPEAKER_PRESET_REVERSE,
-    WEB_AUTO_STANDBY_MAIN_REVERSE,
-    WEB_BT_OUTPUT_REVERSE,
-    WEB_VIDEO_MODE_REVERSE,
+    VIDEO_MODE_REVERSE,
 )
 from .coordinator import DenonX3800HCoordinator
 from .entity import DenonX3800HEntity
@@ -36,7 +37,7 @@ from .state import ReceiverState
 
 @dataclass(frozen=True, kw_only=True)
 class DenonX3800HSelectDescription(SelectEntityDescription):
-    """Describes a Denon AVR-X3800H select entity."""
+    """Describes a Denon AVR-X3800H Telnet select entity."""
 
     value_fn: Callable[[ReceiverState], str | None]
     select_fn: Callable[[DenonX3800HClient, str], Awaitable[None]]
@@ -120,9 +121,27 @@ SELECT_DESCRIPTIONS: tuple[DenonX3800HSelectDescription, ...] = (
         translation_key="video_mode",
         icon="mdi:television-play",
         entity_category=EntityCategory.CONFIG,
-        options=list(WEB_VIDEO_MODE_REVERSE.keys()),
+        options=list(VIDEO_MODE_REVERSE.keys()),
         value_fn=lambda s: s.video_device.video_mode,
         select_fn=lambda c, opt: c.async_set_video_mode(opt),
+    ),
+    DenonX3800HSelectDescription(
+        key="hdmi_audio_out",
+        translation_key="hdmi_audio_out",
+        icon="mdi:audio-video",
+        entity_category=EntityCategory.CONFIG,
+        options=list(HDMI_AUDIO_OUT_REVERSE.keys()),
+        value_fn=lambda s: s.video_device.hdmi_audio_out,
+        select_fn=lambda c, opt: c.async_set_hdmi_audio_out(opt),
+    ),
+    DenonX3800HSelectDescription(
+        key="bt_transmitter_mode",
+        translation_key="bt_transmitter_mode",
+        icon="mdi:bluetooth-audio",
+        entity_category=EntityCategory.CONFIG,
+        options=list(BT_TRANSMITTER_REVERSE.keys()),
+        value_fn=lambda s: s.video_device.bt_transmitter_mode,
+        select_fn=lambda c, opt: c.async_set_bt_transmitter_mode(opt),
     ),
     DenonX3800HSelectDescription(
         key="eco_mode",
@@ -143,22 +162,13 @@ SELECT_DESCRIPTIONS: tuple[DenonX3800HSelectDescription, ...] = (
         select_fn=lambda c, opt: c.async_set_dimmer(opt),
     ),
     DenonX3800HSelectDescription(
-        key="bluetooth_transmitter_output",
-        translation_key="bluetooth_transmitter_output",
-        icon="mdi:bluetooth-audio",
-        entity_category=EntityCategory.CONFIG,
-        options=list(WEB_BT_OUTPUT_REVERSE.keys()),
-        value_fn=lambda s: s.audio_eq.bluetooth_transmitter_output,
-        select_fn=lambda c, opt: c.async_set_bt_transmitter_output(opt),
-    ),
-    DenonX3800HSelectDescription(
-        key="auto_standby_main",
-        translation_key="auto_standby_main",
+        key="auto_standby",
+        translation_key="auto_standby",
         icon="mdi:timer-off-outline",
         entity_category=EntityCategory.CONFIG,
-        options=list(WEB_AUTO_STANDBY_MAIN_REVERSE.keys()),
-        value_fn=lambda s: s.video_device.auto_standby_main,
-        select_fn=lambda c, opt: c.async_set_auto_standby_main(opt),
+        options=list(AUTO_STANDBY_REVERSE.keys()),
+        value_fn=lambda s: s.video_device.auto_standby,
+        select_fn=lambda c, opt: c.async_set_auto_standby(opt),
     ),
 )
 
@@ -218,9 +228,6 @@ class DenonX3800HInputSourceSelect(DenonX3800HEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Switch the zone to the selected input source."""
-        if self.receiver_state.web_source_index_for_label(self._zone, option) is not None:
-            await self.coordinator.client.async_select_source(self._zone, option)
-            return
         code = self.receiver_state.source_code_for_label(option) or option
         await self.coordinator.client.async_select_source(self._zone, code)
 
@@ -237,9 +244,8 @@ class DenonX3800HSoundModeSelect(DenonX3800HEntity, SelectEntity):
 
     @property
     def options(self) -> list[str]:
-        """Return live Web Control sound modes (or standard Denon modes)."""
-        web_modes = self.receiver_state.zones[1].web_sound_modes
-        modes = list(web_modes.values()) if web_modes else list(SOUND_MODES.values())
+        """Return supported sound modes plus current decoder mode if custom."""
+        modes = list(SOUND_MODES.values())
         current = self.current_option
         if current and current not in modes:
             modes.append(current)
@@ -252,15 +258,12 @@ class DenonX3800HSoundModeSelect(DenonX3800HEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Select a sound mode on Main Zone."""
-        if self.receiver_state.zones[1].web_sound_modes:
-            await self.coordinator.client.async_select_sound_mode(option)
-            return
         code = SOUND_MODE_LABEL_TO_CODE.get(option, option)
         await self.coordinator.client.async_select_sound_mode(code)
 
 
 class DenonX3800HSelect(DenonX3800HEntity, SelectEntity):
-    """Select entity for Denon AVR-X3800H configuration options."""
+    """Select entity for Denon AVR-X3800H Telnet configuration options."""
 
     entity_description: DenonX3800HSelectDescription
 
