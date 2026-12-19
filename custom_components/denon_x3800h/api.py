@@ -92,9 +92,7 @@ def _clean_signal_value(value: str | None) -> str | None:
 
 def _normalize_source_code(raw: str) -> str:
     """Normalize an AppCommand or Telnet source identifier to a Telnet source code."""
-    cleaned = raw.strip()
-    if cleaned in APP_SOURCE_TO_TELNET:
-        return APP_SOURCE_TO_TELNET[cleaned]
+    cleaned = " ".join(raw.strip().split())
     upper = cleaned.upper()
     if upper in APP_SOURCE_TO_TELNET:
         return APP_SOURCE_TO_TELNET[upper]
@@ -124,6 +122,7 @@ class DenonX3800HClient:
         telnet_port: int = DEFAULT_TELNET_PORT,
         use_telnet: bool = True,
         use_https: bool = False,
+        show_all_sources: bool = False,
         timeout: float = DEFAULT_TIMEOUT,
         session: Any | None = None,
         command_spacing: float = TELNET_COMMAND_SPACING,
@@ -139,7 +138,10 @@ class DenonX3800HClient:
         self._owns_session = False
         self._command_spacing = command_spacing
 
-        self.state = ReceiverState(telnet_enabled=use_telnet)
+        self.state = ReceiverState(
+            telnet_enabled=use_telnet,
+            show_all_sources=show_all_sources,
+        )
         self._callbacks: list[StateCallback] = []
 
         self._reader: asyncio.StreamReader | None = None
@@ -384,7 +386,10 @@ class DenonX3800HClient:
         if msg.startswith("SI"):
             source = msg[2:].strip()
             if source and source != "?":
-                self.state.zones[1].source_code = _normalize_source_code(source)
+                code = _normalize_source_code(source)
+                self.state.zones[1].source_code = code
+                if code not in self.state.sources:
+                    self.state.sources[code] = source
                 return True
             return False
 
@@ -572,7 +577,10 @@ class DenonX3800HClient:
             return False
 
         # Treat remaining payload as the zone's active input source
-        zone.source_code = _normalize_source_code(payload)
+        code = _normalize_source_code(payload)
+        zone.source_code = code
+        if code != "SOURCE" and code not in self.state.sources:
+            self.state.sources[code] = payload.strip()
         return True
 
     # ------------------------------------------------------------------
@@ -722,29 +730,16 @@ class DenonX3800HClient:
             # Renamed input sources
             func_rename = cmd.find("functionrename")
             if func_rename is not None:
-                for item in func_rename.findall(".//rename"):
-                    orig = item.findtext("name")
-                    renamed = item.findtext("rename")
-                    if orig and orig.strip():
-                        code = _normalize_source_code(orig)
-                        label = renamed.strip() if renamed and renamed.strip() else orig.strip()
-                        self.state.sources[code] = label
+                self._parse_function_rename(func_rename)
+            elif (cmd.findtext("ret") or "").strip() == "GetRenameSource":
+                self._parse_function_rename(cmd)
 
             # Hidden / deleted input sources
             func_delete = cmd.find("functiondelete")
             if func_delete is not None:
-                deleted: set[str] = set()
-                for child in func_delete.findall("./*"):
-                    if child.tag == "list":
-                        for entry in child.findall("./*"):
-                            name = entry.findtext("name") or entry.tag
-                            use = entry.findtext("use")
-                            if use is not None and use.strip() == "0":
-                                deleted.add(_normalize_source_code(name))
-                    else:
-                        if child.text and child.text.strip() == "0":
-                            deleted.add(_normalize_source_code(child.tag))
-                self.state.deleted_sources = deleted
+                self._parse_function_delete(func_delete)
+            elif (cmd.findtext("ret") or "").strip() == "GetDeletedSource":
+                self._parse_function_delete(cmd)
 
             # Zone Power, Source, Volume, Mute
             for zone_idx in (1, 2, 3):
@@ -762,8 +757,19 @@ class DenonX3800HClient:
                             self.state.system_power = True
 
                 source_text = z_el.findtext("source")
+                if source_text is None and len(z_el) == 0 and z_el.text:
+                    candidate = z_el.text.strip()
+                    if (
+                        candidate
+                        and candidate.upper() not in ("ON", "OFF", "STANDBY")
+                        and not candidate.isdigit()
+                    ):
+                        source_text = candidate
                 if source_text and source_text.strip():
-                    zone.source_code = _normalize_source_code(source_text)
+                    code = _normalize_source_code(source_text)
+                    zone.source_code = code
+                    if code != "SOURCE" and code not in self.state.sources:
+                        self.state.sources[code] = source_text.strip()
 
                 vol_el = z_el.find("volume")
                 if vol_el is not None:
@@ -814,6 +820,72 @@ class DenonX3800HClient:
                 mapped = dim_aliases.get(dim_key)
                 if mapped in DIMMER_MAP:
                     self.state.video_device.dimmer = DIMMER_MAP[mapped]
+
+    def _parse_function_rename(self, container: ET.Element) -> None:
+        """Parse `<functionrename>` across all Denon XML firmware layouts."""
+        entries: list[ET.Element] = []
+        for child in container:
+            if child.find("name") is not None:
+                entries.append(child)
+            else:
+                for sub in child:
+                    if sub.find("name") is not None:
+                        entries.append(sub)
+
+        for item in entries:
+            orig = item.findtext("name")
+            renamed = item.findtext("rename")
+            if not orig or not orig.strip():
+                continue
+            code = _normalize_source_code(orig)
+            label = (
+                renamed.strip()
+                if renamed and renamed.strip()
+                else self.state.sources.get(code, orig.strip())
+            )
+            self.state.sources[code] = label
+
+        _LOGGER.debug("Denon X3800H sources after GetRenameSource: %s", self.state.sources)
+
+    def _parse_function_delete(self, container: ET.Element) -> None:
+        """Parse `<functiondelete>` across all Denon XML firmware layouts."""
+        deleted: set[str] = set()
+        entries: list[ET.Element] = []
+        flat_tags: list[ET.Element] = []
+
+        for child in container:
+            if child.tag == "ret":
+                continue
+            if child.find("name") is not None:
+                entries.append(child)
+            elif len(child) > 0:
+                for sub in child:
+                    if sub.find("name") is not None:
+                        entries.append(sub)
+            else:
+                flat_tags.append(child)
+
+        for entry in entries:
+            name = entry.findtext("name")
+            if not name or not name.strip():
+                continue
+            code = _normalize_source_code(name)
+            use_text = entry.findtext("use")
+            del_text = entry.findtext("delete")
+            if use_text is not None:
+                if use_text.strip().upper() in ("0", "FALSE", "DEL", "OFF"):
+                    deleted.add(code)
+            elif del_text is not None:
+                if del_text.strip().upper() in ("1", "TRUE", "DEL", "ON"):
+                    deleted.add(code)
+
+        for tag in flat_tags:
+            val = (tag.text or "").strip().upper()
+            if val in ("0", "DEL"):
+                deleted.add(_normalize_source_code(tag.tag))
+
+        self.state.deleted_sources = deleted
+        _LOGGER.debug("Denon X3800H deleted/hidden sources: %s", deleted)
 
     def _parse_app_command_0300_response(self, root: ET.Element) -> None:
         """Parse `<rx>` response from `/goform/AppCommand0300.xml`."""

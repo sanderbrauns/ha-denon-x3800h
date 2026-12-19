@@ -101,8 +101,9 @@ class DenonX3800HMediaPlayer(DenonX3800HEntity, MediaPlayerEntity):
 
     @property
     def source_list(self) -> list[str]:
-        """Return active input source display labels."""
-        return list(self.receiver_state.available_sources().values())
+        """Return active input source display labels for this zone."""
+        labels = list(self.receiver_state.available_sources(zone=self._zone).values())
+        return list(dict.fromkeys(labels))
 
     @property
     def sound_mode(self) -> str | None:

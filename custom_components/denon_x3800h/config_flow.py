@@ -16,6 +16,7 @@ from .api import DenonConnectionError, DenonX3800HClient, DenonX3800HError
 from .const import (
     CONF_HTTP_PORT,
     CONF_SCAN_INTERVAL,
+    CONF_SHOW_ALL_SOURCES,
     CONF_TELNET_PORT,
     CONF_USE_HTTPS,
     CONF_USE_TELNET,
@@ -24,6 +25,7 @@ from .const import (
     DEFAULT_HTTP_PORT,
     DEFAULT_NAME,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SHOW_ALL_SOURCES,
     DEFAULT_TELNET_PORT,
     DEFAULT_USE_HTTPS,
     DEFAULT_USE_TELNET,
@@ -53,6 +55,10 @@ def _build_user_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
             vol.Optional(CONF_USE_HTTPS, default=d.get(CONF_USE_HTTPS, DEFAULT_USE_HTTPS)): bool,
             vol.Optional(CONF_ZONE2, default=d.get(CONF_ZONE2, DEFAULT_ZONE2)): bool,
             vol.Optional(CONF_ZONE3, default=d.get(CONF_ZONE3, DEFAULT_ZONE3)): bool,
+            vol.Optional(
+                CONF_SHOW_ALL_SOURCES,
+                default=d.get(CONF_SHOW_ALL_SOURCES, DEFAULT_SHOW_ALL_SOURCES),
+            ): bool,
         }
     )
 
@@ -117,6 +123,9 @@ class DenonX3800HConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_USE_TELNET: user_input[CONF_USE_TELNET],
                     CONF_ZONE2: user_input[CONF_ZONE2],
                     CONF_ZONE3: user_input[CONF_ZONE3],
+                    CONF_SHOW_ALL_SOURCES: user_input.get(
+                        CONF_SHOW_ALL_SOURCES, DEFAULT_SHOW_ALL_SOURCES
+                    ),
                     CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
                 }
                 return self.async_create_entry(title=title, data=data, options=options)
@@ -159,6 +168,10 @@ class DenonX3800HConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_USE_TELNET: user_input[CONF_USE_TELNET],
                     CONF_ZONE2: user_input[CONF_ZONE2],
                     CONF_ZONE3: user_input[CONF_ZONE3],
+                    CONF_SHOW_ALL_SOURCES: user_input.get(
+                        CONF_SHOW_ALL_SOURCES,
+                        entry.options.get(CONF_SHOW_ALL_SOURCES, DEFAULT_SHOW_ALL_SOURCES),
+                    ),
                 }
                 return self.async_update_reload_and_abort(
                     entry,
@@ -203,6 +216,10 @@ class DenonX3800HOptionsFlow(OptionsFlow):
                 ): vol.All(vol.Coerce(int), vol.Range(min=5, max=600)),
                 vol.Optional(CONF_ZONE2, default=opts.get(CONF_ZONE2, DEFAULT_ZONE2)): bool,
                 vol.Optional(CONF_ZONE3, default=opts.get(CONF_ZONE3, DEFAULT_ZONE3)): bool,
+                vol.Optional(
+                    CONF_SHOW_ALL_SOURCES,
+                    default=opts.get(CONF_SHOW_ALL_SOURCES, DEFAULT_SHOW_ALL_SOURCES),
+                ): bool,
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

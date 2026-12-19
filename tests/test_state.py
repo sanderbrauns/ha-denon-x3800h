@@ -106,3 +106,10 @@ def test_receiver_state_sources() -> None:
     assert state.source_code_for_label("Apple TV 4K") == "SAT/CBL"
     assert state.source_code_for_label("apple tv 4k") == "SAT/CBL"
     assert state.source_code_for_label("BD") == "BD"
+
+    # Active source is never filtered out even if marked deleted
+    state.zones[1].source_code = "DVD"
+    assert "DVD" in state.available_sources(zone=1)
+    assert "DVD" not in state.available_sources(zone=2)
+    assert "SOURCE" in state.available_sources(zone=2)
+    assert state.source_code_for_label("Main Zone Source") == "SOURCE"

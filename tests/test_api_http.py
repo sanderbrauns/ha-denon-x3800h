@@ -175,3 +175,91 @@ def test_http_errors() -> None:
             await client.async_poll_http()
 
     asyncio.run(_run())
+
+
+def test_real_x3800h_padded_rename_delete_and_direct_zone_source() -> None:
+    """Verify real Denon HEOS AVR AppCommand XML layout with space-padded <list> tags."""
+    real_x3800h_xml = """<?xml version="1.0" encoding="utf-8"?>
+    <rx>
+      <cmd id="1">
+        <zone1>TV AUDIO    </zone1>
+        <zone2>MEDIA PLAYER</zone2>
+      </cmd>
+      <cmd id="1">
+        <functionrename>
+          <list>
+            <name>CBL/SAT     </name>
+            <rename>KPN Box     </rename>
+          </list>
+          <list>
+            <name>TV AUDIO    </name>
+            <rename>LG OLED     </rename>
+          </list>
+          <list>
+            <name>MEDIA PLAYER</name>
+            <rename>Shield TV   </rename>
+          </list>
+          <list>
+            <name>BLU-RAY     </name>
+            <rename>UHD Player  </rename>
+          </list>
+          <list>
+            <name>AUX 1       </name>
+            <rename>Nintendo    </rename>
+          </list>
+        </functionrename>
+      </cmd>
+      <cmd id="1">
+        <functiondelete>
+          <list>
+            <name>DVD         </name>
+            <use>0</use>
+          </list>
+          <list>
+            <name>TV AUDIO    </name>
+            <use>1</use>
+          </list>
+          <list>
+            <name>PHONO       </name>
+            <delete>1</delete>
+          </list>
+        </functiondelete>
+      </cmd>
+    </rx>
+    """
+
+    async def _run() -> None:
+        session = MockHTTPSession()
+        session.post_routes[URL_APP_COMMAND] = (200, real_x3800h_xml)
+        session.post_routes[URL_APP_COMMAND_0300] = (503, "")
+
+        client = DenonX3800HClient("192.168.1.50", use_telnet=False, session=session)
+        state = await client.async_poll_http()
+
+        assert state.zones[1].source_code == "TV"
+        assert state.source_label(state.zones[1].source_code) == "LG OLED"
+        assert state.zones[2].source_code == "MPLAY"
+        assert state.source_label(state.zones[2].source_code) == "Shield TV"
+
+        avail = state.available_sources(zone=1)
+        assert avail["SAT/CBL"] == "KPN Box"
+        assert avail["TV"] == "LG OLED"
+        assert avail["MPLAY"] == "Shield TV"
+        assert avail["BD"] == "UHD Player"
+        assert avail["AUX1"] == "Nintendo"
+        assert "USB/IPOD" in avail
+        assert "DVD" not in avail
+        assert "PHONO" not in avail
+
+        # Zone 2 includes Main Zone Source follow option
+        z2_avail = state.available_sources(zone=2)
+        assert z2_avail["SOURCE"] == "Main Zone Source"
+
+        # show_all_sources includes hidden/deleted inputs
+        state.show_all_sources = True
+        all_avail = state.available_sources(zone=1)
+        assert "DVD" in all_avail
+        assert "PHONO" in all_avail
+
+    asyncio.run(_run())
+

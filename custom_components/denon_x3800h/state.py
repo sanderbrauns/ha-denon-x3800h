@@ -192,22 +192,39 @@ class ReceiverState:
     device: DeviceMetadata = field(default_factory=DeviceMetadata)
     sources: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_SOURCES))
     deleted_sources: set[str] = field(default_factory=set)
+    show_all_sources: bool = False
     telnet_enabled: bool = True
     telnet_connected: bool = False
     last_telnet_event: str | None = None
 
-    def available_sources(self) -> dict[str, str]:
-        """Return active (non-deleted) input sources mapping code -> display label."""
-        return {
-            code: label
-            for code, label in self.sources.items()
-            if code not in self.deleted_sources
+    def available_sources(self, *, zone: int | None = None) -> dict[str, str]:
+        """Return active input sources mapping code -> display label.
+
+        When `show_all_sources` is True, hidden/deleted sources are included.
+        Any source currently active on the receiver is never filtered out.
+        """
+        active_codes = {
+            z.source_code
+            for z_id, z in self.zones.items()
+            if z.source_code and (zone is None or z_id == zone)
         }
+        result: dict[str, str] = {}
+        for code, label in self.sources.items():
+            if self.show_all_sources or code not in self.deleted_sources or code in active_codes:
+                result[code] = label
+        for code in active_codes:
+            if code not in result:
+                result[code] = self.sources.get(code, code)
+        if zone in (2, 3) and "SOURCE" not in result:
+            result["SOURCE"] = "Main Zone Source"
+        return result
 
     def source_label(self, source_code: str | None) -> str | None:
         """Return display label for a protocol source code."""
         if not source_code:
             return None
+        if source_code == "SOURCE":
+            return self.sources.get("SOURCE", "Main Zone Source")
         return self.sources.get(source_code, source_code)
 
     def source_code_for_label(self, label: str) -> str | None:
@@ -215,6 +232,8 @@ class ReceiverState:
         if label in self.sources:
             return label
         target = label.strip().lower()
+        if target in ("source", "main zone source"):
+            return "SOURCE"
         for code, name in self.sources.items():
             if name.strip().lower() == target:
                 return code

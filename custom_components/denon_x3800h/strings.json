@@ -11,7 +11,8 @@
           "use_telnet": "Enable real-time Telnet push updates (port 23)",
           "use_https": "Use HTTPS for AppCommand API",
           "zone2": "Enable Zone 2 entities",
-          "zone3": "Enable Zone 3 entities"
+          "zone3": "Enable Zone 3 entities",
+          "show_all_sources": "Show all input sources (including hidden/deleted)"
         }
       },
       "reconfigure": {
@@ -24,7 +25,8 @@
           "use_telnet": "Enable real-time Telnet push updates (port 23)",
           "use_https": "Use HTTPS for AppCommand API",
           "zone2": "Enable Zone 2 entities",
-          "zone3": "Enable Zone 3 entities"
+          "zone3": "Enable Zone 3 entities",
+          "show_all_sources": "Show all input sources (including hidden/deleted)"
         }
       }
     },
@@ -47,7 +49,8 @@
           "use_telnet": "Enable real-time Telnet push updates",
           "scan_interval": "HTTP reconciliation poll interval (seconds)",
           "zone2": "Enable Zone 2 entities",
-          "zone3": "Enable Zone 3 entities"
+          "zone3": "Enable Zone 3 entities",
+          "show_all_sources": "Show all input sources (including hidden/deleted)"
         }
       }
     }

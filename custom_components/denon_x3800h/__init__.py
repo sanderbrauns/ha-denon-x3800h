@@ -21,6 +21,7 @@ from .const import (
     ATTR_ZONE,
     CONF_HTTP_PORT,
     CONF_SCAN_INTERVAL,
+    CONF_SHOW_ALL_SOURCES,
     CONF_TELNET_PORT,
     CONF_USE_HTTPS,
     CONF_USE_TELNET,
@@ -29,6 +30,7 @@ from .const import (
     DEFAULT_HTTP_PORT,
     DEFAULT_POLL_INTERVAL_NO_TELNET,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SHOW_ALL_SOURCES,
     DEFAULT_TELNET_PORT,
     DEFAULT_USE_HTTPS,
     DEFAULT_USE_TELNET,
@@ -144,6 +146,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DenonX3800HConfigEntry) 
     use_telnet: bool = entry.options.get(CONF_USE_TELNET, DEFAULT_USE_TELNET)
     zone2_enabled: bool = entry.options.get(CONF_ZONE2, DEFAULT_ZONE2)
     zone3_enabled: bool = entry.options.get(CONF_ZONE3, DEFAULT_ZONE3)
+    show_all_sources: bool = entry.options.get(CONF_SHOW_ALL_SOURCES, DEFAULT_SHOW_ALL_SOURCES)
     default_interval = DEFAULT_SCAN_INTERVAL if use_telnet else DEFAULT_POLL_INTERVAL_NO_TELNET
     scan_interval: int = entry.options.get(CONF_SCAN_INTERVAL, default_interval)
 
@@ -154,6 +157,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DenonX3800HConfigEntry) 
         telnet_port=telnet_port,
         use_telnet=use_telnet,
         use_https=use_https,
+        show_all_sources=show_all_sources,
         session=session,
     )
 

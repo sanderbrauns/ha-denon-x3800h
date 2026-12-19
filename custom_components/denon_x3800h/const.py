@@ -28,10 +28,12 @@ CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_ZONE2: Final = "zone2"
 CONF_ZONE3: Final = "zone3"
 CONF_USE_HTTPS: Final = "use_https"
+CONF_SHOW_ALL_SOURCES: Final = "show_all_sources"
 
 DEFAULT_ZONE2: Final = True
 DEFAULT_ZONE3: Final = True
 DEFAULT_USE_HTTPS: Final = False
+DEFAULT_SHOW_ALL_SOURCES: Final = False
 
 # HTTP endpoints on Denon AVR-X3800H (HEOS-era AVR, port 8080)
 URL_APP_COMMAND: Final = "/goform/AppCommand.xml"
@@ -83,33 +85,59 @@ DEFAULT_SOURCES: Final[dict[str, str]] = {
     "CD": "CD",
     "NET": "HEOS Music",
     "BT": "Bluetooth",
+    "USB/IPOD": "iPod/USB",
 }
 
-# Mapping between AppCommand XML source names and Telnet SI/Z2/Z3 codes
+# Mapping between AppCommand XML source names (normalized uppercase) and Telnet SI/Z2/Z3 codes
 APP_SOURCE_TO_TELNET: Final[dict[str, str]] = {
     "CBL/SAT": "SAT/CBL",
     "SAT/CBL": "SAT/CBL",
     "DVD": "DVD",
     "BD": "BD",
-    "Blu-ray": "BD",
+    "BLU-RAY": "BD",
+    "BLURAY": "BD",
     "GAME": "GAME",
     "GAME1": "GAME1",
+    "GAME 1": "GAME1",
     "GAME2": "GAME2",
+    "GAME 2": "GAME2",
     "MPLAY": "MPLAY",
+    "MEDIA PLAYER": "MPLAY",
     "AUX1": "AUX1",
+    "AUX 1": "AUX1",
     "AUX2": "AUX2",
+    "AUX 2": "AUX2",
+    "AUX3": "AUX3",
+    "AUX 3": "AUX3",
+    "AUX4": "AUX4",
+    "AUX 4": "AUX4",
+    "AUX5": "AUX5",
+    "AUX 5": "AUX5",
+    "AUX6": "AUX6",
+    "AUX 6": "AUX6",
+    "AUX7": "AUX7",
+    "AUX 7": "AUX7",
     "8K": "8K",
     "TV": "TV",
+    "TV AUDIO": "TV",
     "PHONO": "PHONO",
     "TUNER": "TUNER",
+    "HD RADIO": "TUNER",
     "CD": "CD",
     "NET": "NET",
+    "HEOS": "NET",
+    "HEOS MUSIC": "NET",
     "IRADIO": "NET",
+    "INTERNET RADIO": "NET",
     "SERVER": "NET",
+    "MEDIA SERVER": "NET",
     "ONLINE MUSIC": "NET",
+    "SPOTIFY": "NET",
     "BLUETOOTH": "BT",
     "BT": "BT",
     "USB/IPOD": "USB/IPOD",
+    "IPOD/USB": "USB/IPOD",
+    "USB": "USB/IPOD",
     "SOURCE": "SOURCE",
 }
 
