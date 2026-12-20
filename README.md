@@ -1,8 +1,8 @@
-# Denon AVR/AVC-X3800H for Home Assistant (Pure Telnet)
+# Denon AVR/AVC-X3800H for Home Assistant
 
-A lightweight, zero-dependency, **pure Telnet (TCP port 23)** Home Assistant custom integration for the **Denon AVR-X3800H / AVC-X3800H**.
+A lightweight, zero-dependency, **Telnet-primary (TCP port 23)** Home Assistant custom integration for the **Denon AVR-X3800H / AVC-X3800H**.
 
-No HTTP polling, no external Python packages — just a single persistent local Telnet connection with instant push updates and full X3800H control.
+Runs on a single persistent local Telnet connection for instant push updates with zero periodic HTTP polling, plus a targeted on-demand port `11080` helper for the 3 X3800H speaker/Audyssey settings that Denon does not expose over Telnet (**Subwoofer Output**, **Low Pass Filter (LFE)**, and **Surround Level Compensation**).
 
 ---
 
@@ -16,9 +16,9 @@ No HTTP polling, no external Python packages — just a single persistent local 
   - **Quick Select 1–4** buttons per zone, **System Standby**, and **Sleep Timers** (`0–120 min`) per zone
 - **X3800H Audio, Room EQ & Channel Controls**:
   - **Speaker Preset** (`SPPR 1/2`)
-  - **Audyssey MultEQ XT32** (`PSMULTEQ`), **Dynamic EQ** (`PSDYNEQ`), **Dynamic Volume** (`PSDYNVOL`), **Reference Level Offset** (`PSREFLEV`), **Audyssey LFC** (`PSLFC`), and **LFC Containment** (`PSCNTAMT 1–7`)
+  - **Audyssey MultEQ XT32** (`PSMULTEQ`), **Dynamic EQ** (`PSDYNEQ`), **Dynamic Volume** (`PSDYNVOL`), **Reference Level Offset** (`PSREFLEV`), **Surround Level Compensation** (`Off`/`Light`/`Medium`/`Heavy`), **Audyssey LFC** (`PSLFC`), and **LFC Containment** (`PSCNTAMT 1–7`)
   - **Dirac Live Filter Slots** (`PSDIRAC 1/2/3/OFF`)
-  - **4× Independent Subwoofer Channel Trims** (`CVSW`–`CVSW4`), **Center Channel Level** (`CVC`), **Subwoofer Level Adjust** (`PSSWL`), **Dialog Level & Adjust** (`PSDIL`), and **Reset Channel Levels** (`CVZRL`)
+  - **Subwoofer Output** (`LFE` / `LFE + Main`), **Low Pass Filter (LFE)** (`80–250 Hz`), **4× Independent Subwoofer Channel Trims** (`CVSW`–`CVSW4`), **Center Channel Level** (`CVC`), **Subwoofer Level Adjust** (`PSSWL`), **Dialog Level & Adjust** (`PSDIL`), and **Reset Channel Levels** (`CVZRL`)
   - **Tone Control** (`PSTONE CTRL`), **Bass** (`PSBAS -6..+6 dB`), **Treble** (`PSTRE -6..+6 dB`), **Audio Delay** (`PSDELAY 0–500 ms`)
   - **Dialogue Enhancer** (`PSDEH`), **Audio Restorer** (`PSRSTR`), **Cinema EQ** (`PSCINEMA EQ`), **Loudness Management** (`PSLOM`), **Speaker Virtualizer** (`PSSPV`), **All Zone Stereo** (`MNZST`)
 - **Video, Bluetooth & Device Controls**:
