@@ -9,12 +9,19 @@ MANUFACTURER: Final = "Denon"
 DEFAULT_MODEL: Final = "AVR-X3800H"
 DEFAULT_NAME: Final = "Denon AVR-X3800H"
 
-# Network defaults (Pure Telnet on TCP port 23)
+# Network defaults (Telnet on TCP port 23 + targeted port 11080 helper for non-Telnet settings)
 DEFAULT_TELNET_PORT: Final = 23
+DEFAULT_WEB_PORT: Final = 11080
 DEFAULT_TIMEOUT: Final = 5.0
 TELNET_COMMAND_SPACING: Final = 0.06
 TELNET_RECONNECT_MIN_DELAY: Final = 2.0
 TELNET_RECONNECT_MAX_DELAY: Final = 60.0
+
+# Targeted Web Control endpoints for settings unavailable via Telnet
+WEB_SPEAKERS_GET: Final = "/ajax/speakers/get_config"
+WEB_SPEAKERS_SET: Final = "/ajax/speakers/set_config"
+WEB_AUDIO_GET: Final = "/ajax/audio/get_config"
+WEB_AUDIO_SET: Final = "/ajax/audio/set_config"
 
 # Config & option keys
 CONF_TELNET_PORT: Final = "telnet_port"
@@ -294,6 +301,41 @@ RESTORER_MAP: Final[dict[str, str]] = {
 }
 RESTORER_REVERSE: Final[dict[str, str]] = {
     v: k for k, v in RESTORER_MAP.items()
+}
+
+# Subwoofer Output Mode (Web Control speakers?type=16: 1=LFE, 2=LFE+Main)
+SUBWOOFER_OUTPUT_MAP: Final[dict[str, str]] = {
+    "1": "lfe",
+    "2": "lfe_main",
+}
+SUBWOOFER_OUTPUT_REVERSE: Final[dict[str, str]] = {
+    v: k for k, v in SUBWOOFER_OUTPUT_MAP.items()
+}
+
+# Low Pass Filter for LFE (Web Control speakers?type=17: crossover frequency in Hz)
+LPF_FOR_LFE_MAP: Final[dict[str, str]] = {
+    "80": "80_hz",
+    "90": "90_hz",
+    "100": "100_hz",
+    "110": "110_hz",
+    "120": "120_hz",
+    "150": "150_hz",
+    "200": "200_hz",
+    "250": "250_hz",
+}
+LPF_FOR_LFE_REVERSE: Final[dict[str, str]] = {
+    v: k for k, v in LPF_FOR_LFE_MAP.items()
+}
+
+# Audyssey Surround Level Compensation (Web Control audio?type=9: 1=Heavy, 2=Medium, 3=Light, 4=Off)
+SURROUND_LEVEL_COMPENSATION_MAP: Final[dict[str, str]] = {
+    "1": "heavy",
+    "2": "medium",
+    "3": "light",
+    "4": "off",
+}
+SURROUND_LEVEL_COMPENSATION_REVERSE: Final[dict[str, str]] = {
+    v: k for k, v in SURROUND_LEVEL_COMPENSATION_MAP.items()
 }
 
 # Channel volume prefixes for the 4 independent subwoofers on AVR/AVC-X3800H

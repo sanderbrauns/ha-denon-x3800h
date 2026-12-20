@@ -113,6 +113,35 @@
           "15_db": "15 dB"
         }
       },
+      "surround_level_compensation": {
+        "name": "Surround Level Compensation",
+        "state": {
+          "heavy": "Heavy",
+          "medium": "Medium",
+          "light": "Light",
+          "off": "Off"
+        }
+      },
+      "subwoofer_output": {
+        "name": "Subwoofer Output",
+        "state": {
+          "lfe": "LFE",
+          "lfe_main": "LFE + Main"
+        }
+      },
+      "lpf_for_lfe": {
+        "name": "Low Pass Filter (LFE)",
+        "state": {
+          "80_hz": "80 Hz",
+          "90_hz": "90 Hz",
+          "100_hz": "100 Hz",
+          "110_hz": "110 Hz",
+          "120_hz": "120 Hz",
+          "150_hz": "150 Hz",
+          "200_hz": "200 Hz",
+          "250_hz": "250 Hz"
+        }
+      },
       "dialogue_enhancer": {
         "name": "Dialogue Enhancer",
         "state": {

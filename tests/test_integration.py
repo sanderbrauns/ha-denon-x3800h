@@ -48,7 +48,7 @@ def test_manifest_hacs_and_translations_consistency() -> None:
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "local_push"
     assert manifest["requirements"] == []
-    assert manifest["version"] == "3.0.0"
+    assert manifest["version"] == "3.1.0"
     assert hacs["name"] == "Denon AVR-X3800H"
     assert strings == en
 

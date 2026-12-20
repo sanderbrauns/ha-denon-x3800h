@@ -129,6 +129,7 @@ class AudioEqState:
     dynamic_eq: bool | None = None
     dynamic_volume: str | None = None
     ref_level_offset: str | None = None
+    surround_level_compensation: str | None = None
     audyssey_lfc: bool | None = None
     audyssey_lfc_containment: int | None = None
     cinema_eq: bool | None = None
@@ -144,6 +145,8 @@ class AudioEqState:
     audio_delay_ms: int | None = None
     all_zone_stereo: bool | None = None
     center_level_db: float | None = None
+    subwoofer_output: str | None = None
+    lpf_for_lfe: str | None = None
     subwoofer_level_adjust: bool | None = None
     subwoofer_levels_db: dict[int, float | None] = field(
         default_factory=lambda: {1: None, 2: None, 3: None, 4: None}

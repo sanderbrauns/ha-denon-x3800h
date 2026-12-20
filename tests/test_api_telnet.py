@@ -11,7 +11,8 @@ from custom_components.denon_x3800h.api import (
     DenonConnectionError,
     DenonX3800HClient,
 )
-from tests.conftest import MockDenonTelnetServer
+from custom_components.denon_x3800h.const import WEB_AUDIO_GET, WEB_SPEAKERS_GET
+from tests.conftest import MockDenonTelnetServer, MockHTTPSession
 
 
 def test_telnet_line_parser_core_zones_and_custom_sources() -> None:
@@ -316,5 +317,49 @@ def test_live_telnet_probe_push_and_commands() -> None:
                 await client.async_send_command("PW?")
         finally:
             await server.stop()
+
+    asyncio.run(_run())
+
+
+def test_non_telnet_speaker_and_audyssey_extras() -> None:
+    """Verify Subwoofer Output (LFE/LFE+Main), LPF for LFE, and Surround Level Compensation."""
+
+    async def _run() -> None:
+        session = MockHTTPSession()
+        session.get_routes[f"{WEB_SPEAKERS_GET}?type=16"] = (
+            200,
+            '<?xml version="1.0" encoding="utf-8"?><SubwooferOutput><Value>2</Value></SubwooferOutput>',
+        )
+        session.get_routes[f"{WEB_SPEAKERS_GET}?type=17"] = (
+            200,
+            '<?xml version="1.0" encoding="utf-8"?><LPFforLFE><Value>120</Value></LPFforLFE>',
+        )
+        session.get_routes[f"{WEB_AUDIO_GET}?type=9"] = (
+            200,
+            '<?xml version="1.0" encoding="utf-8"?><Audyssey><SurroundLevelCompensation>2</SurroundLevelCompensation></Audyssey>',
+        )
+
+        client = DenonX3800HClient("192.168.2.193", session=session)
+        await client.async_refresh_web_extras()
+
+        assert client.state.audio_eq.subwoofer_output == "lfe_main"
+        assert client.state.audio_eq.lpf_for_lfe == "120_hz"
+        assert client.state.audio_eq.surround_level_compensation == "medium"
+
+        session.requests.clear()
+        await client.async_set_subwoofer_output("lfe")
+        await client.async_set_lpf_for_lfe("80_hz")
+        await client.async_set_surround_level_compensation("light")
+
+        assert client.state.audio_eq.subwoofer_output == "lfe"
+        assert client.state.audio_eq.lpf_for_lfe == "80_hz"
+        assert client.state.audio_eq.surround_level_compensation == "light"
+
+        paths = [p for _, p, _ in session.requests]
+        assert any("ajax/speakers/set_config?type=16" in p and "SubwooferOutput" in p for p in paths)
+        assert any("ajax/speakers/set_config?type=17" in p and "LPFforLFE" in p for p in paths)
+        assert any(
+            "ajax/audio/set_config?type=9" in p and "SurroundLevelCompensation" in p for p in paths
+        )
 
     asyncio.run(_run())

@@ -7,6 +7,9 @@ from collections.abc import Callable
 import contextlib
 import logging
 import re
+from typing import Any
+from urllib.parse import quote
+import xml.etree.ElementTree as ET
 
 from .const import (
     AUDYSSEY_MULTEQ_MAP,
@@ -18,6 +21,7 @@ from .const import (
     DEFAULT_MAX_VOLUME,
     DEFAULT_TELNET_PORT,
     DEFAULT_TIMEOUT,
+    DEFAULT_WEB_PORT,
     DIALOGUE_ENHANCER_MAP,
     DIALOGUE_ENHANCER_REVERSE,
     DIMMER_MAP,
@@ -32,6 +36,8 @@ from .const import (
     HDMI_AUDIO_OUT_REVERSE,
     HDMI_OUTPUT_MAP,
     HDMI_OUTPUT_REVERSE,
+    LPF_FOR_LFE_MAP,
+    LPF_FOR_LFE_REVERSE,
     REF_LEVEL_OFFSET_MAP,
     REF_LEVEL_OFFSET_REVERSE,
     RESTORER_MAP,
@@ -41,12 +47,20 @@ from .const import (
     SPEAKER_PRESET_MAP,
     SPEAKER_PRESET_REVERSE,
     SUBWOOFER_CHANNELS,
+    SUBWOOFER_OUTPUT_MAP,
+    SUBWOOFER_OUTPUT_REVERSE,
+    SURROUND_LEVEL_COMPENSATION_MAP,
+    SURROUND_LEVEL_COMPENSATION_REVERSE,
     TELNET_COMMAND_SPACING,
     TELNET_INIT_QUERIES,
     TELNET_RECONNECT_MAX_DELAY,
     TELNET_RECONNECT_MIN_DELAY,
     VIDEO_MODE_MAP,
     VIDEO_MODE_REVERSE,
+    WEB_AUDIO_GET,
+    WEB_AUDIO_SET,
+    WEB_SPEAKERS_GET,
+    WEB_SPEAKERS_SET,
 )
 from .state import (
     ReceiverState,
@@ -121,15 +135,20 @@ class DenonX3800HClient:
         host: str,
         *,
         telnet_port: int = DEFAULT_TELNET_PORT,
+        web_port: int = DEFAULT_WEB_PORT,
         show_all_sources: bool = False,
         timeout: float = DEFAULT_TIMEOUT,
         command_spacing: float = TELNET_COMMAND_SPACING,
+        session: Any | None = None,
     ) -> None:
-        """Initialize the pure Telnet Denon X3800H client."""
+        """Initialize the Telnet-primary Denon X3800H client."""
         self.host = host
         self.telnet_port = telnet_port
+        self.web_port = web_port
         self.timeout = timeout
         self._command_spacing = command_spacing
+        self._session = session
+        self._owns_session = False
 
         self.state = ReceiverState(show_all_sources=show_all_sources)
         self._callbacks: list[StateCallback] = []
@@ -139,6 +158,7 @@ class DenonX3800HClient:
         self._telnet_task: asyncio.Task[None] | None = None
         self._closing = False
         self._send_lock = asyncio.Lock()
+        self._web_lock = asyncio.Lock()
         self._last_command_ts: float = 0.0
 
     @property
@@ -214,6 +234,10 @@ class DenonX3800HClient:
                 await self._telnet_task
             self._telnet_task = None
         await self._close_telnet_stream()
+        if self._owns_session and self._session is not None:
+            await self._session.close()
+            self._session = None
+            self._owns_session = False
 
     async def _close_telnet_stream(self) -> None:
         """Close the underlying TCP stream."""
@@ -277,7 +301,7 @@ class DenonX3800HClient:
             delay = min(delay * 2.0, TELNET_RECONNECT_MAX_DELAY)
 
     async def async_refresh(self) -> None:
-        """Issue all Telnet status queries to populate or refresh full receiver state."""
+        """Issue all Telnet status queries and sync the 3 non-Telnet speaker/Audyssey settings."""
         for query in TELNET_INIT_QUERIES:
             if self._closing or not self.state.telnet_connected:
                 return
@@ -285,6 +309,77 @@ class DenonX3800HClient:
                 await self._write_telnet_line(query)
             except DenonX3800HError:
                 return
+        if not self._closing:
+            await self.async_refresh_web_extras()
+
+    async def _get_session(self) -> Any:
+        """Return the aiohttp ClientSession (created lazily only when needed)."""
+        if self._session is None:
+            import aiohttp
+
+            self._session = aiohttp.ClientSession()
+            self._owns_session = True
+        return self._session
+
+    async def _web_request_text(self, path: str) -> str:
+        """Issue a serialized HTTP GET to the X3800H port 11080 Web Control server."""
+        session = await self._get_session()
+        url = f"http://{self.host}:{self.web_port}{path}"
+        async with self._web_lock:
+            try:
+                async with session.get(url, timeout=self.timeout) as resp:
+                    if resp.status >= 400:
+                        raise DenonConnectionError(f"HTTP {resp.status} from {url}")
+                    return await resp.text()
+            except DenonX3800HError:
+                raise
+            except Exception as err:
+                raise DenonConnectionError(f"Web Control request to {url} failed: {err}") from err
+
+    async def async_refresh_web_extras(self) -> None:
+        """Fetch the 3 X3800H settings not exposed by Telnet (Subwoofer Output, LPF, SLC)."""
+        if self._session is None:
+            # Avoid creating an unmanaged aiohttp session in offline unit tests unless requested
+            try:
+                import aiohttp  # noqa: F401
+            except ImportError:
+                return
+
+        changed = False
+        # 1. Subwoofer Output (LFE / LFE+Main) - /ajax/speakers/get_config?type=16
+        try:
+            root = ET.fromstring(await self._web_request_text(f"{WEB_SPEAKERS_GET}?type=16"))
+            val = (root.findtext("Value") or "").strip()
+            if val in SUBWOOFER_OUTPUT_MAP:
+                self.state.audio_eq.subwoofer_output = SUBWOOFER_OUTPUT_MAP[val]
+                changed = True
+        except (DenonX3800HError, ET.ParseError) as err:
+            _LOGGER.debug("Subwoofer Output (type=16) refresh skipped: %s", err)
+
+        # 2. Low Pass Filter for LFE - /ajax/speakers/get_config?type=17
+        try:
+            root = ET.fromstring(await self._web_request_text(f"{WEB_SPEAKERS_GET}?type=17"))
+            val = (root.findtext("Value") or "").strip()
+            if val in LPF_FOR_LFE_MAP:
+                self.state.audio_eq.lpf_for_lfe = LPF_FOR_LFE_MAP[val]
+                changed = True
+        except (DenonX3800HError, ET.ParseError) as err:
+            _LOGGER.debug("LPF for LFE (type=17) refresh skipped: %s", err)
+
+        # 3. Surround Level Compensation - /ajax/audio/get_config?type=9
+        try:
+            root = ET.fromstring(await self._web_request_text(f"{WEB_AUDIO_GET}?type=9"))
+            val = (root.findtext("SurroundLevelCompensation") or "").strip()
+            if val in SURROUND_LEVEL_COMPENSATION_MAP:
+                self.state.audio_eq.surround_level_compensation = SURROUND_LEVEL_COMPENSATION_MAP[
+                    val
+                ]
+                changed = True
+        except (DenonX3800HError, ET.ParseError) as err:
+            _LOGGER.debug("Surround Level Compensation (audio type=9) refresh skipped: %s", err)
+
+        if changed:
+            self._notify_callbacks()
 
     async def _read_telnet_stream(self, reader: asyncio.StreamReader) -> None:
         """Read CR-delimited Denon Telnet frames until EOF."""
@@ -1068,6 +1163,36 @@ class DenonX3800HClient:
             raise DenonCommandError(f"Invalid Auto Standby option: {option}")
         await self.async_send_command(f"STBY{code}")
         self.state.video_device.auto_standby = option
+        self._notify_callbacks()
+
+    async def async_set_subwoofer_output(self, option: str) -> None:
+        """Set Subwoofer Output mode (LFE / LFE + Main) via targeted Web Control endpoint."""
+        code = SUBWOOFER_OUTPUT_REVERSE.get(option)
+        if code is None:
+            raise DenonCommandError(f"Invalid Subwoofer Output option: {option}")
+        data = quote(f"<SubwooferOutput>{code}</SubwooferOutput>", safe="")
+        await self._web_request_text(f"{WEB_SPEAKERS_SET}?type=16&data={data}")
+        self.state.audio_eq.subwoofer_output = option
+        self._notify_callbacks()
+
+    async def async_set_lpf_for_lfe(self, option: str) -> None:
+        """Set Low Pass Filter crossover for LFE (80..250 Hz) via targeted Web Control endpoint."""
+        code = LPF_FOR_LFE_REVERSE.get(option)
+        if code is None:
+            raise DenonCommandError(f"Invalid LPF for LFE option: {option}")
+        data = quote(f"<LPFforLFE>{code}</LPFforLFE>", safe="")
+        await self._web_request_text(f"{WEB_SPEAKERS_SET}?type=17&data={data}")
+        self.state.audio_eq.lpf_for_lfe = option
+        self._notify_callbacks()
+
+    async def async_set_surround_level_compensation(self, option: str) -> None:
+        """Set Audyssey Surround Level Compensation via targeted Web Control endpoint."""
+        code = SURROUND_LEVEL_COMPENSATION_REVERSE.get(option)
+        if code is None:
+            raise DenonCommandError(f"Invalid Surround Level Compensation option: {option}")
+        data = quote(f"<SurroundLevelCompensation>{code}</SurroundLevelCompensation>", safe="")
+        await self._web_request_text(f"{WEB_AUDIO_SET}?type=9&data={data}")
+        self.state.audio_eq.surround_level_compensation = option
         self._notify_callbacks()
 
     async def async_select_quick_select(self, zone: int, slot: int) -> None:

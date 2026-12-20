@@ -11,6 +11,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import DenonX3800HClient, DenonX3800HError
 from .const import (
@@ -134,10 +135,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: DenonX3800HConfigEntry) 
     zone3_enabled: bool = entry.options.get(CONF_ZONE3, DEFAULT_ZONE3)
     show_all_sources: bool = entry.options.get(CONF_SHOW_ALL_SOURCES, DEFAULT_SHOW_ALL_SOURCES)
 
+    session = async_get_clientsession(hass, verify_ssl=False)
     client = DenonX3800HClient(
         host=host,
         telnet_port=telnet_port,
         show_all_sources=show_all_sources,
+        session=session,
     )
     if entry.title:
         client.state.device.friendly_name = entry.title
