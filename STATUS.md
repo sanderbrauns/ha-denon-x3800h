@@ -84,7 +84,7 @@ DenonX3800HClient       (api.py — single client managing ReceiverState)
 4. **No GitHub Releases or CI workflows yet:**
    - No `v3.1.0` Git tag / GitHub Release exists yet (HACS installs from `main`), and there are no GitHub Actions workflows for `pytest`, `hassfest`, or HACS validation.
 5. **Local host directory permissions (outside repo code):**
-   - `/srv/antigravity` is currently `drwxrwxrwx` (`root:root`) locally; should be tightened to `sander:sander` (`755`) and `~/.git-credentials` to `600`.
+   - `/srv/GIT/ha-denon-x3800h` is owned by `sander:sander` (`775`), while parent `/srv/GIT` is `drwxrwxrwx` (`root:root`) locally; consider tightening `/srv/GIT` to `sander:sander` (`755`) and `~/.git-credentials` to `600`.
 
 ---
 
@@ -101,4 +101,4 @@ DenonX3800HClient       (api.py — single client managing ReceiverState)
 4. **Add CI validation (optional but recommended for HACS):**
    - Add `.github/workflows/ci.yml` running `pytest`, `home-assistant/actions/hassfest`, and `hacs/action`.
 5. **Harden local directory permissions:**
-   - Run `sudo chown -R sander:sander /srv/antigravity && chmod 755 /srv/antigravity && chmod 600 ~/.git-credentials`.
+   - Run `sudo chown sander:sander /srv/GIT && chmod 755 /srv/GIT && chmod 600 ~/.git-credentials`.

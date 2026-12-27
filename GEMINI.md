@@ -17,7 +17,7 @@ This repository contains **`denon_x3800h`**, a HACS-compatible Home Assistant cu
 ## 2. Directory Structure
 
 ```text
-/srv/antigravity/
+/srv/GIT/ha-denon-x3800h/
 ├── GEMINI.md                                   # This file (agent context & conventions)
 ├── STATUS.md                                   # Current release status, known caveats, next steps
 ├── README.md                                   # User-facing HACS & setup documentation
@@ -56,13 +56,13 @@ There is no compilation or bundling step; Home Assistant loads `custom_component
 
 ```bash
 # 1. Bytecode syntax check across component and tests
-cd /srv/antigravity && python3 -m compileall -q custom_components tests
+cd /srv/GIT/ha-denon-x3800h && python3 -m compileall -q custom_components tests
 
 # 2. Run full unit test suite (currently 51 tests, runs in <1s)
-cd /srv/antigravity && pytest -v
+cd /srv/GIT/ha-denon-x3800h && pytest -v
 
 # 3. Validate JSON & YAML files
-cd /srv/antigravity && python3 -c "
+cd /srv/GIT/ha-denon-x3800h && python3 -c "
 import json, pathlib, yaml
 for p in ('hacs.json', 'custom_components/denon_x3800h/manifest.json', 'custom_components/denon_x3800h/strings.json', 'custom_components/denon_x3800h/translations/en.json'):
     json.loads(pathlib.Path(p).read_text())
@@ -71,7 +71,7 @@ print('All JSON/YAML valid')
 "
 
 # 4. Push to GitHub (credential.helper store is configured for HTTPS origin)
-cd /srv/antigravity && GIT_TERMINAL_PROMPT=0 git push origin main
+cd /srv/GIT/ha-denon-x3800h && GIT_TERMINAL_PROMPT=0 git push origin main
 ```
 
 ---
@@ -118,4 +118,4 @@ cd /srv/antigravity && GIT_TERMINAL_PROMPT=0 git push origin main
   - `tests/test_integration.py` asserts `strings.json == translations/en.json`, verifies every entity `translation_key` and every `select` option state exists in `strings.json`, verifies all `unique_id` values are globally unique, and checks `manifest.json["version"]`.
   - Whenever bumping `manifest.json` version, update the matching version assertion in `tests/test_integration.py`.
 - **No Hardcoded IPs or Credentials:** Never commit receiver IPs inside `custom_components/` or read/commit `~/.git-credentials` or SSH keys.
-- **Git Workspace Note:** `/srv/antigravity` is owned by `root:root` (`drwxrwxrwx`) on this machine and registered in user `sander`'s global `safe.directory`.
+- **Git Workspace Note:** The local checkout lives at `/srv/GIT/ha-denon-x3800h` (owned by `sander:sander`, `drwxrwxr-x`), inside `/srv/GIT` (`root:root`, `drwxrwxrwx`).
