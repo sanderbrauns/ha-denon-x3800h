@@ -1,7 +1,7 @@
 # Project Status — Denon AVR/AVC-X3800H Home Assistant Integration
 
 - **Repository:** `https://github.com/sanderbrauns/ha-denon-x3800h`
-- **Current Version:** `3.1.0` (`main` @ `79e567e`, synced with `origin/main`)
+- **Current Version:** `3.2.0` (`main`, synced with `origin/main`)
 - **Domain:** `denon_x3800h` (`iot_class: local_push`, zero external pip dependencies)
 - **Test Suite:** 51/51 unit tests passing (`pytest`)
 
@@ -61,7 +61,7 @@ DenonX3800HClient       (api.py — single client managing ReceiverState)
   - **Select (21):**
     - *Controls:* Input Source (Main Zone, Zone 2, Zone 3), Sound Mode.
     - *Configuration:* Speaker Preset, Audyssey MultEQ XT32, Dirac Live Filter, Audyssey Dynamic Volume, Reference Level Offset, **Surround Level Compensation**, **Subwoofer Output (LFE / LFE + Main)**, **Low Pass Filter (LFE)**, Dialogue Enhancer, Audio Restorer, HDMI Monitor Output, HDMI Video Mode, HDMI Audio Output, Bluetooth Transmitter, Eco Mode, Display Dimmer, Auto Standby.
-  - **Switch (9):** Audyssey Dynamic EQ, Audyssey LFC, Cinema EQ, Loudness Management, Speaker Virtualizer, Tone Control, Dialog Level Adjust, Subwoofer Level Adjust, All Zone Stereo.
+  - **Switch (10):** **Subwoofer** (`PSSWR ON/OFF`), Audyssey Dynamic EQ, Audyssey LFC, Cinema EQ, Loudness Management, Speaker Virtualizer, Tone Control, Dialog Level Adjust, Subwoofer Level Adjust, All Zone Stereo.
   - **Number (13):** Subwoofer 1–4 Levels, Center Channel Level, Dialog Level, Bass, Treble, Audio Delay, Audyssey LFC Containment, Main Zone / Zone 2 / Zone 3 Sleep Timers.
   - **Button (15):** Quick Select 1–4 (Main Zone, Zone 2, Zone 3), System Standby, Reset Channel Levels, Refresh State.
   - **Sensor (4):** Audio Format, Audio Sample Rate, Audio Input Channels, Telnet Connection (`connected`/`disconnected`).

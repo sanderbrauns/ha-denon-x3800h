@@ -220,6 +220,9 @@
       }
     },
     "switch": {
+      "subwoofer": {
+        "name": "Subwoofer"
+      },
       "dynamic_eq": {
         "name": "Audyssey Dynamic EQ"
       },

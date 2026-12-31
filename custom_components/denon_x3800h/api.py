@@ -683,6 +683,14 @@ class DenonX3800HClient:
                 return True
             return False
 
+        # Subwoofer On/Off (PSSWR ON/OFF)
+        if msg.startswith("PSSWR "):
+            parsed = _parse_on_off(msg[len("PSSWR ") :])
+            if parsed is not None:
+                self.state.audio_eq.subwoofer = parsed
+                return True
+            return False
+
         # Subwoofer Level Adjust (PSSWL ON/OFF or PSSWL[2-4] <val>)
         if m := _RE_PSSWL_NUM.match(msg):
             sub_str, val_str = m.group(1), m.group(2).strip().upper()
@@ -1071,6 +1079,12 @@ class DenonX3800HClient:
         """Enable or disable All Zone Stereo."""
         await self.async_send_command(f"MNZST {'ON' if enabled else 'OFF'}")
         self.state.audio_eq.all_zone_stereo = enabled
+        self._notify_callbacks()
+
+    async def async_set_subwoofer(self, enabled: bool) -> None:
+        """Enable or disable Subwoofer output (PSSWR ON/OFF)."""
+        await self.async_send_command(f"PSSWR {'ON' if enabled else 'OFF'}")
+        self.state.audio_eq.subwoofer = enabled
         self._notify_callbacks()
 
     async def async_set_subwoofer_level_adjust(self, enabled: bool) -> None:

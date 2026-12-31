@@ -381,6 +381,7 @@ TELNET_INIT_QUERIES: Final[tuple[str, ...]] = (
     "PSDIL ?",
     "PSRSTR ?",
     "PSDELAY ?",
+    "PSSWR ?",
     "PSSWL ?",
     "CV?",
     "MNZST ?",

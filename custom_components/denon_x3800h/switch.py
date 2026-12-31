@@ -28,6 +28,13 @@ class DenonX3800HSwitchDescription(SwitchEntityDescription):
 
 SWITCH_DESCRIPTIONS: tuple[DenonX3800HSwitchDescription, ...] = (
     DenonX3800HSwitchDescription(
+        key="subwoofer",
+        translation_key="subwoofer",
+        icon="mdi:speaker",
+        value_fn=lambda s: s.audio_eq.subwoofer,
+        set_fn=lambda c, on: c.async_set_subwoofer(on),
+    ),
+    DenonX3800HSwitchDescription(
         key="dynamic_eq",
         translation_key="dynamic_eq",
         icon="mdi:equalizer",

@@ -1,6 +1,6 @@
 # GEMINI.md — Project Context & Engineering Guide
 
-This repository contains **`denon_x3800h`**, a HACS-compatible Home Assistant custom integration for the **Denon AVR-X3800H / AVC-X3800H** (`v3.1.0`).
+This repository contains **`denon_x3800h`**, a HACS-compatible Home Assistant custom integration for the **Denon AVR-X3800H / AVC-X3800H** (`v3.2.0`).
 
 ---
 
@@ -25,7 +25,7 @@ This repository contains **`denon_x3800h`**, a HACS-compatible Home Assistant cu
 ├── pyproject.toml                              # Pytest configuration (testpaths = ["tests"], pythonpath = ["."])
 ├── custom_components/denon_x3800h/
 │   ├── __init__.py                             # Entry setup/unload, reload listener, services (send_command, select_quick_select)
-│   ├── manifest.json                           # HA integration manifest (domain: denon_x3800h, version: 3.1.0)
+│   ├── manifest.json                           # HA integration manifest (domain: denon_x3800h, version: 3.2.0)
 │   ├── const.py                                # Ports, config keys, Telnet command/enum maps, TELNET_INIT_QUERIES
 │   ├── state.py                                # Typed state dataclasses & Denon volume/trim/tone codecs (no HA imports)
 │   ├── api.py                                  # Async Telnet (port 23) push/command client + 3 targeted port 11080 helpers (no HA imports)
@@ -34,7 +34,7 @@ This repository contains **`denon_x3800h`**, a HACS-compatible Home Assistant cu
 │   ├── entity.py                               # Shared DenonX3800HEntity base class & DeviceInfo
 │   ├── media_player.py                         # Main Zone, Zone 2, Zone 3 media players
 │   ├── select.py                               # Input Source & Sound Mode controls + 17 audio/EQ/video/system selects
-│   ├── switch.py                               # 9 audio/EQ switches
+│   ├── switch.py                               # 10 audio/EQ switches (incl. Subwoofer On/Off)
 │   ├── number.py                               # 13 numeric controls (4x subs, center, dialog, bass, treble, delay, LFC containment, sleep timers)
 │   ├── button.py                               # 15 buttons (Quick Select 1–4 per zone, System Standby, Reset Channel Levels, Refresh State)
 │   ├── sensor.py                               # 4 diagnostic sensors (audio format, sample rate, input channels, Telnet status)

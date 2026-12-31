@@ -48,7 +48,7 @@ def test_manifest_hacs_and_translations_consistency() -> None:
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "local_push"
     assert manifest["requirements"] == []
-    assert manifest["version"] == "3.1.0"
+    assert manifest["version"] == "3.2.0"
     assert hacs["name"] == "Denon AVR-X3800H"
     assert strings == en
 
@@ -71,6 +71,7 @@ def test_all_platforms_and_translation_keys() -> None:
                 "PSDIRAC ?": ["PSDIRAC 2"],
                 "PSMULTEQ: ?": ["PSMULTEQ:AUDYSSEY"],
                 "PSDYNEQ ?": ["PSDYNEQ ON"],
+                "PSSWR ?": ["PSSWR ON"],
                 "CV?": ["CVC 51", "CVSW 50", "CVSW2 515", "CVSW3 49", "CVSW4 475", "CVEND"],
                 "VSMONI ?": ["VSMONI1"],
                 "SSINFAISFOR ?": ["SSINFAISFOR Dolby Atmos"],
@@ -164,6 +165,11 @@ def test_all_platforms_and_translation_keys() -> None:
             switch_by_key = {e.entity_description.key: e for e in switches}
             assert switch_by_key["dynamic_eq"].is_on is True
             await switch_by_key["dynamic_eq"].async_turn_off()
+            assert switch_by_key["subwoofer"].is_on is True
+            await switch_by_key["subwoofer"].async_turn_off()
+            assert switch_by_key["subwoofer"].is_on is False
+            await switch_by_key["subwoofer"].async_turn_on()
+            assert switch_by_key["subwoofer"].is_on is True
             for sw in switches:
                 assert sw.entity_description.translation_key in entity_strings["switch"]
 
@@ -213,6 +219,8 @@ def test_all_platforms_and_translation_keys() -> None:
                 "MSPURE DIRECT",
                 "PSDIRAC 3",
                 "PSDYNEQ OFF",
+                "PSSWR OFF",
+                "PSSWR ON",
                 "CVSW4 535",
                 "MSQUICK1",
             ):

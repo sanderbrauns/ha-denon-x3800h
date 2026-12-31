@@ -145,6 +145,7 @@ class AudioEqState:
     audio_delay_ms: int | None = None
     all_zone_stereo: bool | None = None
     center_level_db: float | None = None
+    subwoofer: bool | None = None
     subwoofer_output: str | None = None
     lpf_for_lfe: str | None = None
     subwoofer_level_adjust: bool | None = None

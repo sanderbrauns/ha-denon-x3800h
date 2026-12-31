@@ -149,6 +149,11 @@ def test_telnet_line_parser_x3800h_audio_video_and_4x_subs() -> None:
     assert client.process_telnet_line("MNZST ON")
     assert client.state.audio_eq.all_zone_stereo is True
 
+    assert client.process_telnet_line("PSSWR ON")
+    assert client.state.audio_eq.subwoofer is True
+    assert client.process_telnet_line("PSSWR OFF")
+    assert client.state.audio_eq.subwoofer is False
+
     assert client.process_telnet_line("PSSWL ON")
     assert client.state.audio_eq.subwoofer_level_adjust is True
 
