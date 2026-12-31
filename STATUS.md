@@ -57,7 +57,7 @@ DenonX3800HClient       (api.py — single client managing ReceiverState)
 
 ## 2. What Is Finished
 
-- **HACS-ready repository & packaging:** `hacs.json`, `manifest.json` (`v3.1.0`), `pyproject.toml`, `.gitignore`, pushed to GitHub (`sanderbrauns/ha-denon-x3800h`).
+- **HACS-ready repository & packaging:** `hacs.json`, `manifest.json` (`v3.4.0`), `pyproject.toml`, `.gitignore`, pushed to GitHub (`sanderbrauns/ha-denon-x3800h`).
 - **Config, Reconfigure & Options flows:** Live Telnet probe during setup, reconfigure without removing entry, runtime toggles for Zone 2, Zone 3, and `show_all_sources`.
 - **65 Home Assistant entities across 6 platforms:**
   - **Media Player (3):** Main Zone, Zone 2, Zone 3 (power, 0.5 dB volume, mute, custom-renamed sources, sound mode).
@@ -65,11 +65,12 @@ DenonX3800HClient       (api.py — single client managing ReceiverState)
     - *Controls:* Input Source (Main Zone, Zone 2, Zone 3), Sound Mode.
     - *Configuration:* Speaker Preset, Audyssey MultEQ XT32, Dirac Live Filter, Audyssey Dynamic Volume, Reference Level Offset, **Surround Level Compensation**, **Subwoofer Output (LFE / LFE + Main)**, **Low Pass Filter (LFE)**, Dialogue Enhancer, Audio Restorer, HDMI Monitor Output, HDMI Video Mode, HDMI Audio Output, Bluetooth Transmitter, Eco Mode, Display Dimmer, Auto Standby.
   - **Switch (10):** **Subwoofer** (`PSSWR ON/OFF`), Audyssey Dynamic EQ, Audyssey LFC, Cinema EQ, Loudness Management, Speaker Virtualizer, Tone Control, Dialog Level Adjust, Subwoofer Level Adjust, All Zone Stereo.
-  - **Number (13):** Subwoofer 1–4 Levels, Center Channel Level, Dialog Level, Bass, Treble, Audio Delay, Audyssey LFC Containment, Main Zone / Zone 2 / Zone 3 Sleep Timers.
+  - **Number (54 total: 27 enabled by default + 27 optional extra-layout entities):** Subwoofer 1–4 Levels, Front L/R, Center, Surround L/R, Front Dolby L/R Levels (plus optional Surround Back / Height / Top Levels), Speaker Distance sliders (`0.00–18.00 m`) for all active + optional channels, Dialog Level, Bass, Treble, Audio Delay, Audyssey LFC Containment, Main Zone / Zone 2 / Zone 3 Sleep Timers.
+  - **Bundled Custom Lovelace Card (`custom:denon-x3800h-card`):** Tabbed AVR remote (Main, Sub & Audio incl. all channel levels & speaker distances, Audyssey, Video & Sys, Zones) + Visual Card Editor, auto-registered via `frontend.py`.
   - **Button (15):** Quick Select 1–4 (Main Zone, Zone 2, Zone 3), System Standby, Reset Channel Levels, Refresh State.
   - **Sensor (4):** Audio Format, Audio Sample Rate, Audio Input Channels, Telnet Connection (`connected`/`disconnected`).
 - **Custom Home Assistant Services:** `denon_x3800h.send_command` and `denon_x3800h.select_quick_select`.
-- **Automated Unit Tests (`tests/`):** 51 passing tests across `test_state.py`, `test_api_telnet.py` (including real loopback TCP Telnet server tests + mocked port 11080 extras), and `test_integration.py` (all 6 platforms, config flow, services, unload, manifest/translation parity, unique ID uniqueness).
+- **Automated Unit Tests (`tests/`):** 52 passing tests across `test_state.py`, `test_api_telnet.py` (including real loopback TCP Telnet server tests + mocked port 11080 extras & distances), and `test_integration.py` (all 6 platforms, config flow, services, unload, frontend card registration/version sync, manifest/translation parity, unique ID uniqueness).
 
 ---
 

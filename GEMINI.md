@@ -1,6 +1,6 @@
 # GEMINI.md — Project Context & Engineering Guide
 
-This repository contains **`denon_x3800h`**, a HACS-compatible Home Assistant custom integration for the **Denon AVR-X3800H / AVC-X3800H** (`v3.2.1`).
+This repository contains **`denon_x3800h`**, a HACS-compatible Home Assistant custom integration (with a bundled Lovelace card) for the **Denon AVR-X3800H / AVC-X3800H** (`v3.4.0`).
 
 ---
 
@@ -24,18 +24,20 @@ This repository contains **`denon_x3800h`**, a HACS-compatible Home Assistant cu
 ├── hacs.json                                   # HACS repository metadata
 ├── pyproject.toml                              # Pytest configuration (testpaths = ["tests"], pythonpath = ["."])
 ├── custom_components/denon_x3800h/
-│   ├── __init__.py                             # Entry setup/unload, reload listener, services (send_command, select_quick_select)
-│   ├── manifest.json                           # HA integration manifest (domain: denon_x3800h, version: 3.2.1)
-│   ├── const.py                                # Ports, config keys, Telnet command/enum maps, TELNET_INIT_QUERIES
+│   ├── __init__.py                             # Entry setup/unload, reload listener, services, frontend card registration
+│   ├── manifest.json                           # HA integration manifest (domain: denon_x3800h, version: 3.4.0, deps: http, frontend)
+│   ├── const.py                                # Ports, config keys, Telnet CV/command/enum maps, distance index map, TELNET_INIT_QUERIES
 │   ├── state.py                                # Typed state dataclasses & Denon volume/trim/tone codecs (no HA imports)
-│   ├── api.py                                  # Async Telnet (port 23) push/command client + 3 targeted port 11080 helpers (no HA imports)
+│   ├── api.py                                  # Async Telnet (port 23) push/command client + 4 targeted port 11080 helpers (no HA imports)
 │   ├── coordinator.py                          # Push-only DataUpdateCoordinator[ReceiverState] (update_interval=None)
 │   ├── config_flow.py                          # UI setup (TCP port 23 probe), Reconfigure flow, Options flow
 │   ├── entity.py                               # Shared DenonX3800HEntity base class & DeviceInfo
+│   ├── frontend.py                             # Static path + add_extra_js_url registration for bundled Lovelace card
+│   ├── frontend/denon-x3800h-card.js           # Zero-dependency Web Component custom card (custom:denon-x3800h-card) + Visual Card Editor
 │   ├── media_player.py                         # Main Zone, Zone 2, Zone 3 media players
-│   ├── select.py                               # Input Source & Sound Mode controls + 17 audio/EQ/video/system selects
-│   ├── switch.py                               # 10 audio/EQ switches (incl. Subwoofer On/Off)
-│   ├── number.py                               # 13 numeric controls (4x subs, center, dialog, bass, treble, delay, LFC containment, sleep timers)
+│   ├── select.py                               # Input Source & Sound Mode controls + 17 audio/EQ/video/system selects (with RestoreEntity)
+│   ├── switch.py                               # 10 audio/EQ switches incl. Subwoofer On/Off (with RestoreEntity)
+│   ├── number.py                               # Channel trims (subs 1–4 + all speakers), speaker distances (0.00–18.00 m), tone, delay, LFC, sleep timers (with RestoreEntity)
 │   ├── button.py                               # 15 buttons (Quick Select 1–4 per zone, System Standby, Reset Channel Levels, Refresh State)
 │   ├── sensor.py                               # 4 diagnostic sensors (audio format, sample rate, input channels, Telnet status)
 │   ├── services.yaml                           # Service schemas for Home Assistant UI
@@ -58,8 +60,11 @@ There is no compilation or bundling step; Home Assistant loads `custom_component
 # 1. Bytecode syntax check across component and tests
 cd /srv/GIT/ha-denon-x3800h && python3 -m compileall -q custom_components tests
 
-# 2. Run full unit test suite (currently 51 tests, runs in <1s)
+# 2. Run full unit test suite (currently 52 tests, runs in <1s)
 cd /srv/GIT/ha-denon-x3800h && pytest -v
+
+# 2b. Validate bundled Lovelace card JavaScript syntax
+cd /srv/GIT/ha-denon-x3800h && node --check custom_components/denon_x3800h/frontend/denon-x3800h-card.js
 
 # 3. Validate JSON & YAML files
 cd /srv/GIT/ha-denon-x3800h && python3 -c "
@@ -84,12 +89,17 @@ cd /srv/GIT/ha-denon-x3800h && GIT_TERMINAL_PROMPT=0 git push origin main
    - Custom renamed input labels and hidden inputs are fetched over Telnet via `SSFUN ?` and `SSSOD ?`.
    - `entity.py` ties entity availability directly to `client.telnet_connected` (except the `telnet_status` diagnostic sensor, which stays available so disconnects are visible).
 
-2. **Targeted 3-Endpoint Port `11080` Helper (Only for Non-Telnet Settings):**
-   - Three user-requested X3800H settings do **not** exist in Denon's Telnet protocol and are only available on the AVR's Boost.Beast Web Control API (`port 11080`):
+2. **Targeted 4-Endpoint Port `11080` Helper (Only for Non-Telnet Settings):**
+   - Four X3800H settings do **not** exist in Denon's Telnet protocol and are only available on the AVR's Boost.Beast Web Control API (`port 11080`):
+     - **Speaker Distances (`0.00`–`18.00 m`, `0.01 m` step, stored in cm):** `GET/SET /ajax/speakers/{get,set}_config?type=4` (`<Distances><List><Speaker index="N">CM</Speaker></List></Distances>`) — verified against live AVC-X3800H (`index="0"` FL, `"1"` FR, `"2"` Center, `"3..6"` SW1..4, `"7"` SL, `"8"` SR, `"16"` FDL, `"17"` FDR, etc.).
      - **Subwoofer Output (`LFE` / `LFE + Main`):** `GET/SET /ajax/speakers/{get,set}_config?type=16` (`<SubwooferOutput>1|2</SubwooferOutput>`)
-     - **Low Pass Filter (LFE) (`80`–`250 Hz`):** `GET/SET /ajax/speakers/{get,set}_config?type=17` (`<LPFforLFE>80..250</LPFforLFE>`)
+     - **Low Pass Filter (LFE) (`70`–`250 Hz`):** `GET/SET /ajax/speakers/{get,set}_config?type=17` (`<LPFforLFE>70..250</LPFforLFE>`)
      - **Surround Level Compensation (`Heavy`/`Medium`/`Light`/`Off`):** `GET/SET /ajax/audio/{get,set}_config?type=9` (`<SurroundLevelCompensation>1|2|3|4</SurroundLevelCompensation>`)
-   - These 3 endpoints are queried **only** inside `async_refresh()` (on Telnet connect and when pressing **Refresh State**) and written on demand. Failures are silently skipped on read so they never degrade Telnet availability.
+   - These endpoints are queried **only** inside `async_refresh()` (on Telnet connect, on AVR power-on transition, and when pressing **Refresh State**) and written on demand. Failures are silently skipped on read so they never degrade Telnet availability, and `select.py`, `switch.py`, and `number.py` use `RestoreEntity` so values survive restarts.
+
+2b. **Bundled Lovelace Card (`custom:denon-x3800h-card`):**
+   - `frontend.py` registers `/denon_x3800h_static/denon-x3800h-card.js` and calls `add_extra_js_url(..., ?v=<CARD_VERSION>)` once per HA instance.
+   - Whenever bumping `manifest.json["version"]`, also update `CARD_VERSION` in `frontend.py`, `CARD_VERSION` in `frontend/denon-x3800h-card.js`, and the version assertion in `tests/test_integration.py` (enforced automatically by `test_frontend_card_registration_and_version_sync`).
 
 3. **Dedicated Control Selects on the Device Page:**
    - Home Assistant hides `media_player` source selection inside the More-Info modal (and hides it completely when `off`/`unknown`). To keep source and sound mode directly accessible on the Device page and dashboards, `select.py` exposes `input_source`, `zone_2_input_source`, `zone_3_input_source`, and `sound_mode` with `entity_category = None` (Controls).
