@@ -349,6 +349,7 @@ def _install_ha_stubs_if_needed() -> None:
         translation_key: str | None = None
         icon: str | None = None
         entity_category: Any = None
+        entity_registry_enabled_default: bool = True
         native_min_value: float | None = None
         native_max_value: float | None = None
         native_step: float | None = None

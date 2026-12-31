@@ -3,9 +3,53 @@
  * Bundled with the ha-denon-x3800h Home Assistant integration.
  */
 
-const CARD_VERSION = "3.3.0";
+const CARD_VERSION = "3.4.0";
 const CARD_TAG = "denon-x3800h-card";
 const EDITOR_TAG = "denon-x3800h-card-editor";
+
+const SPEAKER_LEVEL_SPECS = [
+  ["front_left_level", "Front Left"],
+  ["front_right_level", "Front Right"],
+  ["center_channel_level", "Center"],
+  ["surround_left_level", "Surround Left"],
+  ["surround_right_level", "Surround Right"],
+  ["front_dolby_left_level", "Front Dolby Left"],
+  ["front_dolby_right_level", "Front Dolby Right"],
+  ["surround_back_left_level", "Surround Back Left"],
+  ["surround_back_right_level", "Surround Back Right"],
+  ["front_height_left_level", "Front Height Left"],
+  ["front_height_right_level", "Front Height Right"],
+  ["top_front_left_level", "Top Front Left"],
+  ["top_front_right_level", "Top Front Right"],
+  ["top_middle_left_level", "Top Middle Left"],
+  ["top_middle_right_level", "Top Middle Right"],
+  ["top_rear_left_level", "Top Rear Left"],
+  ["top_rear_right_level", "Top Rear Right"],
+  ["rear_height_left_level", "Rear Height Left"],
+  ["rear_height_right_level", "Rear Height Right"],
+];
+
+const SPEAKER_DISTANCE_SPECS = [
+  ["front_left_distance", "Front Left"],
+  ["front_right_distance", "Front Right"],
+  ["center_distance", "Center"],
+  ["surround_left_distance", "Surround Left"],
+  ["surround_right_distance", "Surround Right"],
+  ["front_dolby_left_distance", "Front Dolby Left"],
+  ["front_dolby_right_distance", "Front Dolby Right"],
+  ["surround_back_left_distance", "Surround Back Left"],
+  ["surround_back_right_distance", "Surround Back Right"],
+  ["front_height_left_distance", "Front Height Left"],
+  ["front_height_right_distance", "Front Height Right"],
+  ["top_front_left_distance", "Top Front Left"],
+  ["top_front_right_distance", "Top Front Right"],
+  ["top_middle_left_distance", "Top Middle Left"],
+  ["top_middle_right_distance", "Top Middle Right"],
+  ["top_rear_left_distance", "Top Rear Left"],
+  ["top_rear_right_distance", "Top Rear Right"],
+  ["rear_height_left_distance", "Rear Height Left"],
+  ["rear_height_right_distance", "Rear Height Right"],
+];
 
 const OPTION_LABELS = {
   // Speaker Preset
@@ -75,6 +119,7 @@ const DEFAULT_CONFIG = {
   subwoofers: 1,
   show_signal_badge: true,
   show_quick_sub: true,
+  show_distances: true,
   show_audio_tab: true,
   show_audyssey_tab: true,
   show_device_tab: true,
@@ -104,6 +149,14 @@ function formatDb(val) {
   if (!Number.isFinite(num)) return "--";
   const sign = num > 0 ? "+" : "";
   return `${sign}${num.toFixed(1)} dB`;
+}
+
+function formatNumberVal(val, unit) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return "--";
+  if (unit === "dB") return formatDb(num);
+  if (unit === "m") return `${num.toFixed(2)} m`;
+  return unit ? `${num} ${unit}` : `${num}`;
 }
 
 function findMainZoneEntities(hass) {
@@ -873,7 +926,12 @@ class DenonX3800HCard extends HTMLElement {
       subwoofer_2_level: find("number", "subwoofer_2_level"),
       subwoofer_3_level: find("number", "subwoofer_3_level"),
       subwoofer_4_level: find("number", "subwoofer_4_level"),
-      center_channel_level: find("number", "center_channel_level"),
+      subwoofer_1_distance: find("number", "subwoofer_1_distance"),
+      subwoofer_2_distance: find("number", "subwoofer_2_distance"),
+      subwoofer_3_distance: find("number", "subwoofer_3_distance"),
+      subwoofer_4_distance: find("number", "subwoofer_4_distance"),
+      ...Object.fromEntries(SPEAKER_LEVEL_SPECS.map(([key]) => [key, find("number", key)])),
+      ...Object.fromEntries(SPEAKER_DISTANCE_SPECS.map(([key]) => [key, find("number", key)])),
       dialog_level: find("number", "dialog_level"),
       bass: find("number", "bass"),
       treble: find("number", "treble"),
@@ -1032,13 +1090,7 @@ class DenonX3800HCard extends HTMLElement {
     const numVal = Number(st.state);
     const hasVal = Number.isFinite(numVal);
     const sliderVal = hasVal ? numVal : Math.max(min, Math.min(max, 0));
-    const displayVal = hasVal
-      ? unit === "dB"
-        ? formatDb(numVal)
-        : unit
-        ? `${numVal} ${unit}`
-        : `${numVal}`
-      : "--";
+    const displayVal = hasVal ? formatNumberVal(numVal, unit) : "--";
     return `
       <div class="slider-row">
         <div class="slider-top">
@@ -1166,6 +1218,27 @@ class DenonX3800HCard extends HTMLElement {
       }
     }
 
+    const channelLevelSliders = SPEAKER_LEVEL_SPECS.map(([key, label]) =>
+      e[key] ? this._renderNumberSlider(e[key], label, "mdi:speaker", "dB") : ""
+    ).join("");
+
+    const distanceSliders = [];
+    if (this._config.show_distances) {
+      for (const [key, label] of SPEAKER_DISTANCE_SPECS) {
+        if (e[key]) {
+          distanceSliders.push(this._renderNumberSlider(e[key], label, "mdi:ruler", "m"));
+        }
+      }
+      for (let i = 1; i <= this._config.subwoofers; i++) {
+        const did = e[`subwoofer_${i}_distance`];
+        if (did) {
+          distanceSliders.push(
+            this._renderNumberSlider(did, `Subwoofer ${i}`, "mdi:ruler", "m")
+          );
+        }
+      }
+    }
+
     const resetConfirm = this._confirming.has("reset_channel_levels");
     return `
       <div class="panel">
@@ -1184,11 +1257,22 @@ class DenonX3800HCard extends HTMLElement {
 
         <div class="section">
           <div class="section-title"><ha-icon icon="mdi:account-voice"></ha-icon>Channels & Dialogue</div>
-          ${this._renderNumberSlider(e.center_channel_level, "Center Channel Level", "mdi:speaker", "dB")}
+          ${channelLevelSliders}
           ${this._renderSwitchRow(e.dialog_level_adjust, "Dialog Level Adjust", "mdi:microphone-variant")}
           ${this._renderNumberSlider(e.dialog_level, "Dialog Level", "mdi:account-voice", "dB")}
           ${this._renderSelect(e.dialogue_enhancer, "Dialogue Enhancer", "mdi:account-voice", "dialogue_enhancer")}
         </div>
+
+        ${
+          distanceSliders.length
+            ? `
+          <div class="section">
+            <div class="section-title"><ha-icon icon="mdi:ruler"></ha-icon>Speaker Distances</div>
+            ${distanceSliders.join("")}
+          </div>
+        `
+            : ""
+        }
 
         <div class="section">
           <div class="section-title"><ha-icon icon="mdi:equalizer"></ha-icon>Tone, Delay & Restorer</div>
@@ -1612,8 +1696,7 @@ class DenonX3800HCard extends HTMLElement {
         const val = Number(slider.value);
         const valEl = root.querySelector(`[data-slider-val="${CSS.escape(eid)}"]`);
         if (valEl) {
-          valEl.textContent =
-            unit === "dB" ? formatDb(val) : unit ? `${val} ${unit}` : `${val}`;
+          valEl.textContent = formatNumberVal(val, unit);
         }
       });
       slider.addEventListener("change", () => {
@@ -1793,6 +1876,7 @@ class DenonX3800HCardEditor extends HTMLElement {
     const toggles = [
       ["show_signal_badge", "Show Live Signal Badge in Header"],
       ["show_quick_sub", "Show Subwoofer Quick Control on Main Tab"],
+      ["show_distances", "Show Speaker Distances in Sub & Audio Tab"],
       ["show_audio_tab", "Show Sub & Audio Tab"],
       ["show_audyssey_tab", "Show Audyssey / Dirac Tab"],
       ["show_device_tab", "Show Video & System Tab"],

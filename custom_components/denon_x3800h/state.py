@@ -145,6 +145,9 @@ class AudioEqState:
     audio_delay_ms: int | None = None
     all_zone_stereo: bool | None = None
     center_level_db: float | None = None
+    channel_levels_db: dict[str, float | None] = field(default_factory=dict)
+    channel_distances_m: dict[str, float | None] = field(default_factory=dict)
+    distance_unit: str = "m"
     subwoofer: bool | None = None
     subwoofer_output: str | None = None
     lpf_for_lfe: str | None = None

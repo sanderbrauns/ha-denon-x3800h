@@ -48,7 +48,7 @@ def test_manifest_hacs_and_translations_consistency() -> None:
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "local_push"
     assert manifest["requirements"] == []
-    assert manifest["version"] == "3.3.0"
+    assert manifest["version"] == "3.4.0"
     assert hacs["name"] == "Denon AVR-X3800H"
     assert strings == en
 
@@ -193,6 +193,23 @@ def test_all_platforms_and_translation_keys() -> None:
             assert num_by_key["subwoofer_3_level"].native_value == -1.0
             assert num_by_key["subwoofer_4_level"].native_value == -2.5
             await num_by_key["subwoofer_4_level"].async_set_native_value(3.5)
+            await num_by_key["front_left_level"].async_set_native_value(-1.5)
+            await num_by_key["front_dolby_left_level"].async_set_native_value(2.0)
+            assert num_by_key["front_left_level"].native_value == -1.5
+            assert num_by_key["front_dolby_left_level"].native_value == 2.0
+            # Verify default-enabled core channels vs optional extra layout channels
+            assert num_by_key["front_left_level"].entity_description.entity_registry_enabled_default is True
+            assert num_by_key["front_dolby_right_level"].entity_description.entity_registry_enabled_default is True
+            assert num_by_key["front_left_distance"].entity_description.entity_registry_enabled_default is True
+            assert num_by_key["subwoofer_1_distance"].entity_description.entity_registry_enabled_default is True
+            assert num_by_key["surround_back_left_level"].entity_description.entity_registry_enabled_default is False
+            assert num_by_key["top_front_left_distance"].entity_description.entity_registry_enabled_default is False
+            # Verify RestoreEntity fallback on NumberEntity
+            fl_dist = num_by_key["front_left_distance"]
+            assert fl_dist.native_value is None
+            fl_dist._mock_last_state = type("State", (), {"state": "3.25"})()
+            await fl_dist.async_added_to_hass()
+            assert fl_dist.native_value == 3.25
             for num in numbers:
                 assert num.entity_description.translation_key in entity_strings["number"]
 

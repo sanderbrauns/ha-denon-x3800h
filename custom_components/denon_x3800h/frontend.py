@@ -14,7 +14,7 @@ _LOGGER = logging.getLogger(__name__)
 
 CARD_URL_BASE = "/denon_x3800h_static"
 CARD_FILENAME = "denon-x3800h-card.js"
-CARD_VERSION = "3.3.0"
+CARD_VERSION = "3.4.0"
 CARD_STATIC_URL = f"{CARD_URL_BASE}/{CARD_FILENAME}"
 CARD_VERSIONED_URL = f"{CARD_STATIC_URL}?v={CARD_VERSION}"
 

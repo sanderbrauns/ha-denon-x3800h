@@ -2,7 +2,7 @@
 
 A lightweight, zero-dependency, **Telnet-primary (TCP port 23)** Home Assistant custom integration for the **Denon AVR-X3800H / AVC-X3800H**.
 
-Runs on a single persistent local Telnet connection for instant push updates with zero periodic HTTP polling, plus a targeted on-demand port `11080` helper for the 3 X3800H speaker/Audyssey settings that Denon does not expose over Telnet (**Subwoofer Output**, **Low Pass Filter (LFE)**, and **Surround Level Compensation**).
+Runs on a single persistent local Telnet connection for instant push updates with zero periodic HTTP polling, plus a targeted on-demand port `11080` helper for the X3800H speaker/Audyssey settings that Denon does not expose over Telnet (**Subwoofer Output**, **Low Pass Filter (LFE)**, **Surround Level Compensation**, and **Speaker Distances**).
 
 ---
 
@@ -18,7 +18,7 @@ Runs on a single persistent local Telnet connection for instant push updates wit
   - **Speaker Preset** (`SPPR 1/2`)
   - **Audyssey MultEQ XT32** (`PSMULTEQ`), **Dynamic EQ** (`PSDYNEQ`), **Dynamic Volume** (`PSDYNVOL`), **Reference Level Offset** (`PSREFLEV`), **Surround Level Compensation** (`Off`/`Light`/`Medium`/`Heavy`), **Audyssey LFC** (`PSLFC`), and **LFC Containment** (`PSCNTAMT 1–7`)
   - **Dirac Live Filter Slots** (`PSDIRAC 1/2/3/OFF`)
-  - **Subwoofer On/Off** (`PSSWR ON/OFF`), **Subwoofer Output** (`LFE` / `LFE + Main`), **Low Pass Filter (LFE)** (`80–250 Hz`), **4× Independent Subwoofer Channel Trims** (`CVSW`–`CVSW4`), **Center Channel Level** (`CVC`), **Subwoofer Level Adjust** (`PSSWL`), **Dialog Level & Adjust** (`PSDIL`), and **Reset Channel Levels** (`CVZRL`)
+  - **Subwoofer On/Off** (`PSSWR ON/OFF`), **Subwoofer Output** (`LFE` / `LFE + Main`), **Low Pass Filter (LFE)** (`70–250 Hz`), **4× Independent Subwoofer Channel Trims** (`CVSW`–`CVSW4`), **All Speaker Channel Trims** (`CVFL`, `CVFR`, `CVC`, `CVSL`, `CVSR`, `CVFDL`, `CVFDR`, plus optional Surround Back / Height / Top channels), **Speaker Distance Sliders** (`0.00–18.00 m` via port `11080` `type=4`), **Subwoofer Level Adjust** (`PSSWL`), **Dialog Level & Adjust** (`PSDIL`), and **Reset Channel Levels** (`CVZRL`)
   - **Tone Control** (`PSTONE CTRL`), **Bass** (`PSBAS -6..+6 dB`), **Treble** (`PSTRE -6..+6 dB`), **Audio Delay** (`PSDELAY 0–500 ms`)
   - **Dialogue Enhancer** (`PSDEH`), **Audio Restorer** (`PSRSTR`), **Cinema EQ** (`PSCINEMA EQ`), **Loudness Management** (`PSLOM`), **Speaker Virtualizer** (`PSSPV`), **All Zone Stereo** (`MNZST`)
 - **Video, Bluetooth & Device Controls**:
@@ -47,6 +47,7 @@ default_tab: main # main | audio | audyssey | device | zones
 subwoofers: 1 # 1..4 subwoofer level sliders
 show_signal_badge: true
 show_quick_sub: true
+show_distances: true
 show_audio_tab: true
 show_audyssey_tab: true
 show_device_tab: true

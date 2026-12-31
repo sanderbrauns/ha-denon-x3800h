@@ -343,6 +343,20 @@ def test_non_telnet_speaker_and_audyssey_extras() -> None:
             200,
             '<?xml version="1.0" encoding="utf-8"?><Audyssey><SurroundLevelCompensation>2</SurroundLevelCompensation></Audyssey>',
         )
+        session.get_routes[f"{WEB_SPEAKERS_GET}?type=4"] = (
+            200,
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<Distances mode="normal"><Unit>1</Unit><List>'
+            '<Speaker index="0" display="3">315</Speaker>'
+            '<Speaker index="1" display="3">320</Speaker>'
+            '<Speaker index="2" display="3">295</Speaker>'
+            '<Speaker index="3" display="3">380</Speaker>'
+            '<Speaker index="7" display="3">210</Speaker>'
+            '<Speaker index="8" display="3">215</Speaker>'
+            '<Speaker index="16" display="3">340</Speaker>'
+            '<Speaker index="17" display="3">345</Speaker>'
+            '</List></Distances>',
+        )
 
         client = DenonX3800HClient("192.168.2.193", session=session)
         await client.async_refresh_web_extras()
@@ -350,15 +364,28 @@ def test_non_telnet_speaker_and_audyssey_extras() -> None:
         assert client.state.audio_eq.subwoofer_output == "lfe_main"
         assert client.state.audio_eq.lpf_for_lfe == "120_hz"
         assert client.state.audio_eq.surround_level_compensation == "medium"
+        assert client.state.audio_eq.distance_unit == "m"
+        assert client.state.audio_eq.channel_distances_m["front_left"] == 3.15
+        assert client.state.audio_eq.channel_distances_m["front_right"] == 3.20
+        assert client.state.audio_eq.channel_distances_m["center"] == 2.95
+        assert client.state.audio_eq.channel_distances_m["subwoofer_1"] == 3.80
+        assert client.state.audio_eq.channel_distances_m["surround_left"] == 2.10
+        assert client.state.audio_eq.channel_distances_m["surround_right"] == 2.15
+        assert client.state.audio_eq.channel_distances_m["front_dolby_left"] == 3.40
+        assert client.state.audio_eq.channel_distances_m["front_dolby_right"] == 3.45
 
         session.requests.clear()
         await client.async_set_subwoofer_output("lfe")
         await client.async_set_lpf_for_lfe("80_hz")
         await client.async_set_surround_level_compensation("light")
+        await client.async_set_channel_distance_m("front_left", 2.85)
+        await client.async_set_channel_distance_m("front_dolby_right", 3.55)
 
         assert client.state.audio_eq.subwoofer_output == "lfe"
         assert client.state.audio_eq.lpf_for_lfe == "80_hz"
         assert client.state.audio_eq.surround_level_compensation == "light"
+        assert client.state.audio_eq.channel_distances_m["front_left"] == 2.85
+        assert client.state.audio_eq.channel_distances_m["front_dolby_right"] == 3.55
 
         paths = [p for _, p, _ in session.requests]
         assert any("ajax/speakers/set_config?type=16" in p and "SubwooferOutput" in p for p in paths)
@@ -366,5 +393,31 @@ def test_non_telnet_speaker_and_audyssey_extras() -> None:
         assert any(
             "ajax/audio/set_config?type=9" in p and "SurroundLevelCompensation" in p for p in paths
         )
+        assert any(
+            "ajax/speakers/set_config?type=4" in p and "index%3D%220%22%3E285" in p for p in paths
+        )
+        assert any(
+            "ajax/speakers/set_config?type=4" in p and "index%3D%2217%22%3E355" in p for p in paths
+        )
+
+        # Verify Telnet CV channel parser for all speaker channels
+        for line in (
+            "CVFL 515",
+            "CVFR 495",
+            "CVC 52",
+            "CVSL 48",
+            "CVSR 485",
+            "CVFDL 53",
+            "CVFDR 525",
+        ):
+            assert client.process_telnet_line(line) is True
+        assert client.state.audio_eq.channel_levels_db["front_left"] == 1.5
+        assert client.state.audio_eq.channel_levels_db["front_right"] == -0.5
+        assert client.state.audio_eq.channel_levels_db["center"] == 2.0
+        assert client.state.audio_eq.center_level_db == 2.0
+        assert client.state.audio_eq.channel_levels_db["surround_left"] == -2.0
+        assert client.state.audio_eq.channel_levels_db["surround_right"] == -1.5
+        assert client.state.audio_eq.channel_levels_db["front_dolby_left"] == 3.0
+        assert client.state.audio_eq.channel_levels_db["front_dolby_right"] == 2.5
 
     asyncio.run(_run())

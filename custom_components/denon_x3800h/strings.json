@@ -269,6 +269,129 @@
       "center_level": {
         "name": "Center Channel Level"
       },
+      "front_left_level": {
+        "name": "Front Left Level"
+      },
+      "front_right_level": {
+        "name": "Front Right Level"
+      },
+      "surround_left_level": {
+        "name": "Surround Left Level"
+      },
+      "surround_right_level": {
+        "name": "Surround Right Level"
+      },
+      "front_dolby_left_level": {
+        "name": "Front Dolby Left Level"
+      },
+      "front_dolby_right_level": {
+        "name": "Front Dolby Right Level"
+      },
+      "surround_back_left_level": {
+        "name": "Surround Back Left Level"
+      },
+      "surround_back_right_level": {
+        "name": "Surround Back Right Level"
+      },
+      "front_height_left_level": {
+        "name": "Front Height Left Level"
+      },
+      "front_height_right_level": {
+        "name": "Front Height Right Level"
+      },
+      "top_front_left_level": {
+        "name": "Top Front Left Level"
+      },
+      "top_front_right_level": {
+        "name": "Top Front Right Level"
+      },
+      "top_middle_left_level": {
+        "name": "Top Middle Left Level"
+      },
+      "top_middle_right_level": {
+        "name": "Top Middle Right Level"
+      },
+      "top_rear_left_level": {
+        "name": "Top Rear Left Level"
+      },
+      "top_rear_right_level": {
+        "name": "Top Rear Right Level"
+      },
+      "rear_height_left_level": {
+        "name": "Rear Height Left Level"
+      },
+      "rear_height_right_level": {
+        "name": "Rear Height Right Level"
+      },
+      "front_left_distance": {
+        "name": "Front Left Distance"
+      },
+      "front_right_distance": {
+        "name": "Front Right Distance"
+      },
+      "center_distance": {
+        "name": "Center Distance"
+      },
+      "surround_left_distance": {
+        "name": "Surround Left Distance"
+      },
+      "surround_right_distance": {
+        "name": "Surround Right Distance"
+      },
+      "front_dolby_left_distance": {
+        "name": "Front Dolby Left Distance"
+      },
+      "front_dolby_right_distance": {
+        "name": "Front Dolby Right Distance"
+      },
+      "subwoofer_1_distance": {
+        "name": "Subwoofer 1 Distance"
+      },
+      "subwoofer_2_distance": {
+        "name": "Subwoofer 2 Distance"
+      },
+      "subwoofer_3_distance": {
+        "name": "Subwoofer 3 Distance"
+      },
+      "subwoofer_4_distance": {
+        "name": "Subwoofer 4 Distance"
+      },
+      "surround_back_left_distance": {
+        "name": "Surround Back Left Distance"
+      },
+      "surround_back_right_distance": {
+        "name": "Surround Back Right Distance"
+      },
+      "front_height_left_distance": {
+        "name": "Front Height Left Distance"
+      },
+      "front_height_right_distance": {
+        "name": "Front Height Right Distance"
+      },
+      "top_front_left_distance": {
+        "name": "Top Front Left Distance"
+      },
+      "top_front_right_distance": {
+        "name": "Top Front Right Distance"
+      },
+      "top_middle_left_distance": {
+        "name": "Top Middle Left Distance"
+      },
+      "top_middle_right_distance": {
+        "name": "Top Middle Right Distance"
+      },
+      "top_rear_left_distance": {
+        "name": "Top Rear Left Distance"
+      },
+      "top_rear_right_distance": {
+        "name": "Top Rear Right Distance"
+      },
+      "rear_height_left_distance": {
+        "name": "Rear Height Left Distance"
+      },
+      "rear_height_right_distance": {
+        "name": "Rear Height Right Distance"
+      },
       "dialog_level": {
         "name": "Dialog Level"
       },

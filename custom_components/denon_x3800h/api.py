@@ -28,6 +28,8 @@ from .const import (
     DIMMER_REVERSE,
     DIRAC_FILTER_MAP,
     DIRAC_FILTER_REVERSE,
+    DISTANCE_MAX_M,
+    DISTANCE_MIN_M,
     DYNAMIC_VOLUME_MAP,
     DYNAMIC_VOLUME_REVERSE,
     ECO_MODE_MAP,
@@ -44,6 +46,10 @@ from .const import (
     RESTORER_REVERSE,
     SOUND_MODES,
     SOURCE_CODE_ALIASES,
+    SPEAKER_DISTANCE_INDEX_MAP,
+    SPEAKER_DISTANCE_INDEX_REVERSE,
+    SPEAKER_LEVEL_CV_MAP,
+    SPEAKER_LEVEL_CV_REVERSE,
     SPEAKER_PRESET_MAP,
     SPEAKER_PRESET_REVERSE,
     SUBWOOFER_CHANNELS,
@@ -75,7 +81,7 @@ from .state import (
 _LOGGER = logging.getLogger(__name__)
 
 _RE_CV_SUB = re.compile(r"^CV(SW[2-4]?)\s+(.+)$")
-_RE_CV_CENTER = re.compile(r"^CVC\s+(.+)$")
+_RE_CV_CHANNEL = re.compile(r"^CV([A-Z]{1,3})\s+(.+)$")
 _RE_PSSWL_NUM = re.compile(r"^PSSWL([2-4]?)\s+(.+)$")
 _RE_MV_VAL = re.compile(r"^MV(\d{2,3})$")
 _RE_MVMAX = re.compile(r"^MVMAX\s+(\d{2,3})$")
@@ -383,6 +389,34 @@ class DenonX3800HClient:
                 changed = True
         except (DenonX3800HError, ET.ParseError) as err:
             _LOGGER.debug("Surround Level Compensation (audio type=9) refresh skipped: %s", err)
+
+        # 4. Speaker Distances - /ajax/speakers/get_config?type=4
+        try:
+            root = ET.fromstring(await self._web_request_text(f"{WEB_SPEAKERS_GET}?type=4"))
+            unit_code = (root.findtext("Unit") or "").strip()
+            if unit_code == "1":
+                self.state.audio_eq.distance_unit = "m"
+            elif unit_code == "2":
+                self.state.audio_eq.distance_unit = "ft"
+            elif unit_code == "3":
+                self.state.audio_eq.distance_unit = "ms"
+            list_el = root.find("List")
+            if list_el is not None:
+                for spk in list_el.findall("Speaker"):
+                    idx = (spk.attrib.get("index") or "").strip()
+                    display = (spk.attrib.get("display") or "").strip()
+                    raw_text = (spk.text or "").strip()
+                    chan_key = SPEAKER_DISTANCE_INDEX_REVERSE.get(idx)
+                    if chan_key is None or display not in ("2", "3") or not raw_text.isdigit():
+                        continue
+                    # Denon stores distances in centimeters (0..1800 -> 0.00..18.00 m)
+                    meters = round(int(raw_text) / 100.0, 2)
+                    self.state.audio_eq.channel_distances_m[chan_key] = max(
+                        DISTANCE_MIN_M, min(DISTANCE_MAX_M, meters)
+                    )
+                    changed = True
+        except (DenonX3800HError, ET.ParseError) as err:
+            _LOGGER.debug("Speaker Distances (type=4) refresh skipped: %s", err)
 
         if changed:
             self._notify_callbacks()
@@ -724,14 +758,7 @@ class DenonX3800HClient:
                 return True
             return False
 
-        # Channel Volume trims: Center (CVC) & Subwoofers 1..4 (CVSW..CVSW4)
-        if m := _RE_CV_CENTER.match(msg):
-            db_val = decode_denon_trim_db(m.group(1))
-            if db_val is not None:
-                self.state.audio_eq.center_level_db = db_val
-                return True
-            return False
-
+        # Channel Volume trims: Subwoofers 1..4 (CVSW..CVSW4) & Speaker channels (CVFL, CVC, CVSL, CVFDL, ...)
         if m := _RE_CV_SUB.match(msg):
             chan, val_str = m.group(1), m.group(2).strip()
             sub_idx = 1 if chan == "SW" else int(chan[-1])
@@ -739,6 +766,18 @@ class DenonX3800HClient:
             if db_val is not None:
                 self.state.audio_eq.subwoofer_levels_db[sub_idx] = db_val
                 return True
+            return False
+
+        if m := _RE_CV_CHANNEL.match(msg):
+            code, val_str = m.group(1), m.group(2).strip()
+            chan_key = SPEAKER_LEVEL_CV_REVERSE.get(code)
+            if chan_key is not None:
+                db_val = decode_denon_trim_db(val_str)
+                if db_val is not None:
+                    self.state.audio_eq.channel_levels_db[chan_key] = db_val
+                    if chan_key == "center":
+                        self.state.audio_eq.center_level_db = db_val
+                    return True
             return False
 
         # Video Monitor Out, Video Mode, HDMI Audio Out
@@ -1125,11 +1164,36 @@ class DenonX3800HClient:
         )
         self._notify_callbacks()
 
+    async def async_set_channel_level_db(self, channel_key: str, db_value: float) -> None:
+        """Set any speaker channel trim (-12.0..+12.0 dB) via Telnet CV<code>."""
+        code = SPEAKER_LEVEL_CV_MAP.get(channel_key)
+        if code is None:
+            raise DenonCommandError(f"Invalid speaker channel: {channel_key}")
+        encoded = encode_denon_trim_db(db_value)
+        await self.async_send_command(f"CV{code} {encoded}")
+        clamped = max(-12.0, min(12.0, round(db_value * 2) / 2))
+        self.state.audio_eq.channel_levels_db[channel_key] = clamped
+        if channel_key == "center":
+            self.state.audio_eq.center_level_db = clamped
+        self._notify_callbacks()
+
     async def async_set_center_level_db(self, db_value: float) -> None:
         """Set Center channel trim (-12.0..+12.0 dB)."""
-        encoded = encode_denon_trim_db(db_value)
-        await self.async_send_command(f"CVC {encoded}")
-        self.state.audio_eq.center_level_db = max(-12.0, min(12.0, round(db_value * 2) / 2))
+        await self.async_set_channel_level_db("center", db_value)
+
+    async def async_set_channel_distance_m(self, channel_key: str, meters: float) -> None:
+        """Set speaker distance (0.00..18.00 m) via Web Control /ajax/speakers/set_config?type=4."""
+        idx = SPEAKER_DISTANCE_INDEX_MAP.get(channel_key)
+        if idx is None:
+            raise DenonCommandError(f"Invalid speaker distance channel: {channel_key}")
+        clamped = max(DISTANCE_MIN_M, min(DISTANCE_MAX_M, round(float(meters), 2)))
+        cm = int(round(clamped * 100))
+        data = quote(
+            f'<Distances><List><Speaker index="{idx}">{cm}</Speaker></List></Distances>',
+            safe="",
+        )
+        await self._web_request_text(f"{WEB_SPEAKERS_SET}?type=4&data={data}")
+        self.state.audio_eq.channel_distances_m[channel_key] = clamped
         self._notify_callbacks()
 
     async def async_reset_channel_levels(self) -> None:

@@ -1,7 +1,7 @@
 # Project Status — Denon AVR/AVC-X3800H Home Assistant Integration
 
 - **Repository:** `https://github.com/sanderbrauns/ha-denon-x3800h`
-- **Current Version:** `3.3.0` (`main`, synced with `origin/main`)
+- **Current Version:** `3.4.0` (`main`, synced with `origin/main`)
 - **Domain:** `denon_x3800h` (`iot_class: local_push`, zero external pip dependencies)
 - **Test Suite:** 52/52 unit tests passing (`pytest`)
 
@@ -24,8 +24,9 @@ DenonX3800HClient       (api.py — single client managing ReceiverState)
    │     • Serialized command lock with 60 ms pacing (TELNET_COMMAND_SPACING)
    │     • Full initial state query + custom source discovery (SSFUN ? / SSSOD ?)
    └── Targeted Helper: Denon Web Control HTTP (port 11080, serialized, NO polling loop)
+         • /ajax/speakers/{get,set}_config?type=4   → Speaker Distances (0.00–18.00 m, all channels)
          • /ajax/speakers/{get,set}_config?type=16  → Subwoofer Output (LFE / LFE + Main)
-         • /ajax/speakers/{get,set}_config?type=17  → Low Pass Filter for LFE (80–250 Hz)
+         • /ajax/speakers/{get,set}_config?type=17  → Low Pass Filter for LFE (70–250 Hz)
          • /ajax/audio/{get,set}_config?type=9      → Surround Level Compensation
          (Queried only on Telnet connect & Refresh State; written on demand.)
 ```

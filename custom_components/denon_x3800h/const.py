@@ -33,7 +33,7 @@ DEFAULT_ZONE2: Final = True
 DEFAULT_ZONE3: Final = True
 DEFAULT_SHOW_ALL_SOURCES: Final = False
 
-# Volume & trim scaling
+# Volume, trim & speaker distance scaling
 DEFAULT_MAX_VOLUME: Final = 98.0
 VOLUME_ZERO_DB_RAW: Final = 80.0
 TRIM_ZERO_DB_RAW: Final = 50.0
@@ -43,6 +43,9 @@ TRIM_STEP_DB: Final = 0.5
 TONE_ZERO_DB_RAW: Final = 50
 TONE_MIN_DB: Final = -6
 TONE_MAX_DB: Final = 6
+DISTANCE_MIN_M: Final = 0.0
+DISTANCE_MAX_M: Final = 18.0
+DISTANCE_STEP_M: Final = 0.01
 
 # Platforms
 PLATFORMS: Final = [
@@ -346,6 +349,63 @@ SUBWOOFER_CHANNELS: Final[dict[int, str]] = {
     2: "SW2",
     3: "SW3",
     4: "SW4",
+}
+
+# Telnet Channel Volume (CV<code>) mapping: logical channel key -> Denon CV code
+SPEAKER_LEVEL_CV_MAP: Final[dict[str, str]] = {
+    "front_left": "FL",
+    "front_right": "FR",
+    "center": "C",
+    "surround_left": "SL",
+    "surround_right": "SR",
+    "front_dolby_left": "FDL",
+    "front_dolby_right": "FDR",
+    "surround_back_left": "SBL",
+    "surround_back_right": "SBR",
+    "front_height_left": "FHL",
+    "front_height_right": "FHR",
+    "top_front_left": "TFL",
+    "top_front_right": "TFR",
+    "top_middle_left": "TML",
+    "top_middle_right": "TMR",
+    "top_rear_left": "TRL",
+    "top_rear_right": "TRR",
+    "rear_height_left": "RHL",
+    "rear_height_right": "RHR",
+}
+SPEAKER_LEVEL_CV_REVERSE: Final[dict[str, str]] = {
+    code: key for key, code in SPEAKER_LEVEL_CV_MAP.items()
+}
+
+# Web Control Speaker Distances (/ajax/speakers/{get,set}_config?type=4) index map
+# Matches the AVR-X3800H official <Distances><List><Speaker index="N"> table.
+SPEAKER_DISTANCE_INDEX_MAP: Final[dict[str, str]] = {
+    "front_left": "0",
+    "front_right": "1",
+    "center": "2",
+    "subwoofer_1": "3",
+    "subwoofer_2": "4",
+    "subwoofer_3": "5",
+    "subwoofer_4": "6",
+    "surround_left": "7",
+    "surround_right": "8",
+    "surround_back_left": "9",
+    "surround_back_right": "10",
+    "front_height_left": "14",
+    "front_height_right": "15",
+    "front_dolby_left": "16",
+    "front_dolby_right": "17",
+    "top_front_left": "18",
+    "top_front_right": "19",
+    "top_middle_left": "20",
+    "top_middle_right": "21",
+    "top_rear_left": "24",
+    "top_rear_right": "25",
+    "rear_height_left": "28",
+    "rear_height_right": "29",
+}
+SPEAKER_DISTANCE_INDEX_REVERSE: Final[dict[str, str]] = {
+    idx: key for key, idx in SPEAKER_DISTANCE_INDEX_MAP.items()
 }
 
 # Telnet initial status queries issued after connecting (and on Refresh State)
