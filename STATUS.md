@@ -1,9 +1,9 @@
 # Project Status — Denon AVR/AVC-X3800H Home Assistant Integration
 
 - **Repository:** `https://github.com/sanderbrauns/ha-denon-x3800h`
-- **Current Version:** `3.2.1` (`main`, synced with `origin/main`)
+- **Current Version:** `3.3.0` (`main`, synced with `origin/main`)
 - **Domain:** `denon_x3800h` (`iot_class: local_push`, zero external pip dependencies)
-- **Test Suite:** 51/51 unit tests passing (`pytest`)
+- **Test Suite:** 52/52 unit tests passing (`pytest`)
 
 ---
 
@@ -49,6 +49,8 @@ DenonX3800HClient       (api.py — single client managing ReceiverState)
 | `sensor.py` | Audio Format, Sample Rate, Input Channels, Telnet Connection status |
 | `strings.json` / `translations/en.json` | Complete UI & entity translations (verified identical in tests) |
 | `services.yaml` | Service definitions for `denon_x3800h.send_command` and `denon_x3800h.select_quick_select` |
+| `frontend.py` | Registers static path + `add_extra_js_url` for the bundled Lovelace card |
+| `frontend/denon-x3800h-card.js` | Self-contained Web Component custom card (`custom:denon-x3800h-card`) + visual GUI editor |
 
 ---
 

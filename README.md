@@ -29,6 +29,29 @@ Runs on a single persistent local Telnet connection for instant push updates wit
 - **Custom Services**:
   - `denon_x3800h.send_command` — send any raw Denon Telnet command
   - `denon_x3800h.select_quick_select` — trigger Quick Select 1–4 on any zone
+- **Bundled Custom Lovelace Card (`custom:denon-x3800h-card`)**:
+  - Automatically registered with Home Assistant — no manual Lovelace resource entry needed.
+  - Tabbed AVR remote (**Main**, **Sub & Audio**, **Audyssey**, **Video & Sys**, **Zones**) with live header signal badges (Audio Format, Sample Rate, Input Channels, Speaker Preset, Sub status, Telnet dot) and a full **Visual Card Editor**.
+
+---
+
+## Dashboard Card Usage
+
+After installing the integration and restarting Home Assistant (plus a hard browser refresh `Ctrl+Shift+R`), add **Denon AVR-X3800H Card** directly from the Dashboard **Add Card** picker, or configure via YAML:
+
+```yaml
+type: custom:denon-x3800h-card
+entity: media_player.denon_avr_x3800h_192_168_2_193_main_zone # optional, auto-detects if omitted
+name: Living Room AVR
+default_tab: main # main | audio | audyssey | device | zones
+subwoofers: 1 # 1..4 subwoofer level sliders
+show_signal_badge: true
+show_quick_sub: true
+show_audio_tab: true
+show_audyssey_tab: true
+show_device_tab: true
+show_zones_tab: true
+```
 
 ---
 

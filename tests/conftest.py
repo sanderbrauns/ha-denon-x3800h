@@ -70,6 +70,12 @@ def _install_ha_stubs_if_needed() -> None:
 
     class HomeAssistant:
         def __init__(self) -> None:
+            self.data: dict[str, Any] = {}
+            self._static_paths: list[Any] = []
+            self._extra_js_urls: list[str] = []
+            self.http = types.SimpleNamespace(
+                async_register_static_paths=self._async_register_static_paths
+            )
             self.services = types.SimpleNamespace(
                 _registered={},
                 has_service=lambda d, s: (d, s) in self.services._registered,
@@ -85,6 +91,9 @@ def _install_ha_stubs_if_needed() -> None:
                 async_unload_platforms=self._async_true,
                 async_reload=self._async_true,
             )
+
+        async def _async_register_static_paths(self, configs: list[Any]) -> None:
+            self._static_paths.extend(configs)
 
         async def _async_noop(self, *args: Any, **kwargs: Any) -> None:
             return None
@@ -390,6 +399,24 @@ def _install_ha_stubs_if_needed() -> None:
     ha_sen.SensorDeviceClass = SensorDeviceClass
     ha_sen.SensorEntity = SensorEntity
     ha_sen.SensorEntityDescription = SensorEntityDescription
+
+    # http & frontend (for bundled Lovelace card registration)
+    ha_http = _make_mod("homeassistant.components.http")
+
+    @dataclass
+    class StaticPathConfig:
+        url_path: str
+        path: str
+        cache_headers: bool = True
+
+    ha_http.StaticPathConfig = StaticPathConfig
+
+    ha_fe = _make_mod("homeassistant.components.frontend")
+
+    def add_extra_js_url(hass: Any, url: str, es5: bool = False) -> None:
+        hass._extra_js_urls.append(url)
+
+    ha_fe.add_extra_js_url = add_extra_js_url
 
 
 _install_ha_stubs_if_needed()

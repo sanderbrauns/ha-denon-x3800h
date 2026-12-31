@@ -48,7 +48,7 @@ def test_manifest_hacs_and_translations_consistency() -> None:
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "local_push"
     assert manifest["requirements"] == []
-    assert manifest["version"] == "3.2.1"
+    assert manifest["version"] == "3.3.0"
     assert hacs["name"] == "Denon AVR-X3800H"
     assert strings == en
 
@@ -306,5 +306,43 @@ def test_config_flow_and_entry_lifecycle() -> None:
             assert not hass.services.has_service(DOMAIN, SERVICE_SELECT_QUICK_SELECT)
         finally:
             await server.stop()
+
+    asyncio.run(_run())
+
+
+def test_frontend_card_registration_and_version_sync() -> None:
+    """Bundled Lovelace card registers once, serves existing JS, and matches manifest version."""
+    import json
+    from pathlib import Path
+
+    from custom_components.denon_x3800h.frontend import (
+        CARD_FILENAME,
+        CARD_STATIC_URL,
+        CARD_VERSION,
+        CARD_VERSIONED_URL,
+        async_register_frontend,
+    )
+    from homeassistant.core import HomeAssistant
+
+    base_dir = Path(__file__).resolve().parent.parent / "custom_components" / "denon_x3800h"
+    manifest = json.loads((base_dir / "manifest.json").read_text(encoding="utf-8"))
+    js_path = base_dir / "frontend" / CARD_FILENAME
+    js_text = js_path.read_text(encoding="utf-8")
+
+    assert manifest["version"] == CARD_VERSION
+    assert js_path.is_file()
+    assert f'CARD_VERSION = "{CARD_VERSION}"' in js_text
+    assert 'customElements.define(CARD_TAG, DenonX3800HCard)' in js_text
+    assert 'customElements.define(EDITOR_TAG, DenonX3800HCardEditor)' in js_text
+
+    async def _run() -> None:
+        hass = HomeAssistant()
+        await async_register_frontend(hass)
+        await async_register_frontend(hass)  # idempotent on second call
+
+        assert len(hass._static_paths) == 1
+        assert hass._static_paths[0].url_path == CARD_STATIC_URL
+        assert hass._static_paths[0].path == str(js_path)
+        assert hass._extra_js_urls == [CARD_VERSIONED_URL]
 
     asyncio.run(_run())

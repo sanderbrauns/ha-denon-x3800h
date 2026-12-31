@@ -32,6 +32,7 @@ from .const import (
     SERVICE_SEND_COMMAND,
 )
 from .coordinator import DenonX3800HCoordinator
+from .frontend import async_register_frontend
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -161,6 +162,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DenonX3800HConfigEntry) 
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
 
     _async_register_services(hass)
+    await async_register_frontend(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
