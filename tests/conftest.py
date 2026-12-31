@@ -239,6 +239,9 @@ def _install_ha_stubs_if_needed() -> None:
         def __init__(self, coordinator: T) -> None:
             self.coordinator = coordinator
 
+        async def async_added_to_hass(self) -> None:
+            return None
+
         @property
         def available(self) -> bool:
             return bool(getattr(self.coordinator, "last_update_success", True))
@@ -246,6 +249,19 @@ def _install_ha_stubs_if_needed() -> None:
     ha_uc.DataUpdateCoordinator = DataUpdateCoordinator
     ha_uc.CoordinatorEntity = CoordinatorEntity
     ha_uc.UpdateFailed = UpdateFailed
+
+    ha_rs = _make_mod("homeassistant.helpers.restore_state")
+
+    class RestoreEntity:
+        _mock_last_state: Any = None
+
+        async def async_added_to_hass(self) -> None:
+            return None
+
+        async def async_get_last_state(self) -> Any:
+            return self._mock_last_state
+
+    ha_rs.RestoreEntity = RestoreEntity
 
     # Entity descriptions & platforms
     _make_mod("homeassistant.components")

@@ -1,7 +1,7 @@
 # Project Status — Denon AVR/AVC-X3800H Home Assistant Integration
 
 - **Repository:** `https://github.com/sanderbrauns/ha-denon-x3800h`
-- **Current Version:** `3.2.0` (`main`, synced with `origin/main`)
+- **Current Version:** `3.2.1` (`main`, synced with `origin/main`)
 - **Domain:** `denon_x3800h` (`iot_class: local_push`, zero external pip dependencies)
 - **Test Suite:** 51/51 unit tests passing (`pytest`)
 

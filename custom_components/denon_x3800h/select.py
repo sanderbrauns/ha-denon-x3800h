@@ -9,6 +9,7 @@ from homeassistant.components.select import SelectEntity, SelectEntityDescriptio
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import DenonX3800HConfigEntry
 from .api import DenonX3800HClient
@@ -292,8 +293,8 @@ class DenonX3800HSoundModeSelect(DenonX3800HEntity, SelectEntity):
         await self.coordinator.client.async_select_sound_mode(code)
 
 
-class DenonX3800HSelect(DenonX3800HEntity, SelectEntity):
-    """Select entity for Denon AVR-X3800H Telnet configuration options."""
+class DenonX3800HSelect(DenonX3800HEntity, SelectEntity, RestoreEntity):
+    """Select entity for Denon AVR-X3800H Telnet/Web configuration options."""
 
     entity_description: DenonX3800HSelectDescription
 
@@ -305,12 +306,27 @@ class DenonX3800HSelect(DenonX3800HEntity, SelectEntity):
         """Initialize the select entity."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        self._restored_option: str | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Restore last known option across restarts when AVR doesn't report one."""
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if (
+            last_state is not None
+            and last_state.state in (self.entity_description.options or ())
+        ):
+            self._restored_option = last_state.state
 
     @property
     def current_option(self) -> str | None:
-        """Return currently selected option."""
-        return self.entity_description.value_fn(self.receiver_state)
+        """Return currently selected option (live AVR state preferred over restored state)."""
+        live = self.entity_description.value_fn(self.receiver_state)
+        if live is not None:
+            return live
+        return self._restored_option
 
     async def async_select_option(self, option: str) -> None:
         """Apply the selected option on the receiver."""
         await self.entity_description.select_fn(self.coordinator.client, option)
+        self._restored_option = option

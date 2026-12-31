@@ -10,6 +10,7 @@ from homeassistant.components.switch import SwitchEntity, SwitchEntityDescriptio
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import DenonX3800HConfigEntry
 from .api import DenonX3800HClient
@@ -121,7 +122,7 @@ async def async_setup_entry(
     )
 
 
-class DenonX3800HSwitch(DenonX3800HEntity, SwitchEntity):
+class DenonX3800HSwitch(DenonX3800HEntity, SwitchEntity, RestoreEntity):
     """Switch entity for Denon AVR-X3800H Telnet audio parameters."""
 
     entity_description: DenonX3800HSwitchDescription
@@ -134,16 +135,29 @@ class DenonX3800HSwitch(DenonX3800HEntity, SwitchEntity):
         """Initialize the switch entity."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        self._restored_is_on: bool | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Restore last known state across restarts until the AVR pushes live state."""
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if last_state is not None and last_state.state in ("on", "off"):
+            self._restored_is_on = last_state.state == "on"
 
     @property
     def is_on(self) -> bool | None:
-        """Return True if the feature is enabled."""
-        return self.entity_description.value_fn(self.receiver_state)
+        """Return True if the feature is enabled (live AVR state preferred)."""
+        live = self.entity_description.value_fn(self.receiver_state)
+        if live is not None:
+            return live
+        return self._restored_is_on
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Enable the feature."""
         await self.entity_description.set_fn(self.coordinator.client, True)
+        self._restored_is_on = True
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Disable the feature."""
         await self.entity_description.set_fn(self.coordinator.client, False)
+        self._restored_is_on = False

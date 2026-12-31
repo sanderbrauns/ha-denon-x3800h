@@ -314,12 +314,14 @@ SUBWOOFER_OUTPUT_REVERSE: Final[dict[str, str]] = {
 
 # Low Pass Filter for LFE (Web Control speakers?type=17: crossover frequency in Hz)
 LPF_FOR_LFE_MAP: Final[dict[str, str]] = {
+    "70": "70_hz",
     "80": "80_hz",
     "90": "90_hz",
     "100": "100_hz",
     "110": "110_hz",
     "120": "120_hz",
     "150": "150_hz",
+    "180": "180_hz",
     "200": "200_hz",
     "250": "250_hz",
 }

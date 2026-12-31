@@ -48,7 +48,7 @@ def test_manifest_hacs_and_translations_consistency() -> None:
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "local_push"
     assert manifest["requirements"] == []
-    assert manifest["version"] == "3.2.0"
+    assert manifest["version"] == "3.2.1"
     assert hacs["name"] == "Denon AVR-X3800H"
     assert strings == en
 
@@ -158,6 +158,16 @@ def test_all_platforms_and_translation_keys() -> None:
                         assert opt in entity_strings["select"][tkey]["state"]
                 else:
                     assert sel._attr_translation_key in entity_strings["select"]
+
+            # RestoreEntity fallback for settings unavailable at startup (e.g. type=16 HTTP 500)
+            sub_out = select_by_key["subwoofer_output"]
+            assert sub_out.current_option is None
+            sub_out._mock_last_state = type("State", (), {"state": "lfe_main"})()
+            await sub_out.async_added_to_hass()
+            assert sub_out.current_option == "lfe_main"
+            # Live AVR state takes priority over restored state
+            client.state.audio_eq.subwoofer_output = "lfe"
+            assert sub_out.current_option == "lfe"
 
             # Switches
             switches: list[DenonX3800HSwitch] = []

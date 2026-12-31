@@ -156,6 +156,7 @@ class DenonX3800HClient:
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
         self._telnet_task: asyncio.Task[None] | None = None
+        self._web_refresh_task: asyncio.Task[None] | None = None
         self._closing = False
         self._send_lock = asyncio.Lock()
         self._web_lock = asyncio.Lock()
@@ -228,6 +229,11 @@ class DenonX3800HClient:
     async def async_close(self) -> None:
         """Stop the Telnet listener and close the socket."""
         self._closing = True
+        if self._web_refresh_task is not None:
+            self._web_refresh_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._web_refresh_task
+            self._web_refresh_task = None
         if self._telnet_task is not None:
             self._telnet_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -381,6 +387,17 @@ class DenonX3800HClient:
         if changed:
             self._notify_callbacks()
 
+    def _schedule_web_extras_refresh(self) -> None:
+        """Schedule a non-overlapping Web Control extras refresh (e.g., on power-on)."""
+        if self._closing:
+            return
+        if self._web_refresh_task is not None and not self._web_refresh_task.done():
+            return
+        self._web_refresh_task = asyncio.create_task(
+            self.async_refresh_web_extras(),
+            name=f"denon_x3800h_web_extras_{self.host}",
+        )
+
     async def _read_telnet_stream(self, reader: asyncio.StreamReader) -> None:
         """Read CR-delimited Denon Telnet frames until EOF."""
         buffer = bytearray()
@@ -395,8 +412,11 @@ class DenonX3800HClient:
                 line = raw_line.decode("utf-8", errors="ignore").strip("\n\r ")
                 if not line:
                     continue
+                was_powered_on = self.state.system_power is True
                 if self.process_telnet_line(line):
                     self._notify_callbacks()
+                    if not was_powered_on and self.state.system_power is True:
+                        self._schedule_web_extras_refresh()
 
     async def _write_telnet_line(self, command: str) -> None:
         """Send a single ASCII command over the active Telnet socket with pacing."""

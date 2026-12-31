@@ -132,12 +132,14 @@
       "lpf_for_lfe": {
         "name": "Low Pass Filter (LFE)",
         "state": {
+          "70_hz": "70 Hz",
           "80_hz": "80 Hz",
           "90_hz": "90 Hz",
           "100_hz": "100 Hz",
           "110_hz": "110 Hz",
           "120_hz": "120 Hz",
           "150_hz": "150 Hz",
+          "180_hz": "180 Hz",
           "200_hz": "200 Hz",
           "250_hz": "250 Hz"
         }
